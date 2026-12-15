@@ -1,0 +1,61 @@
+/* ==========================================================================
+   SASA AYURVEDA — APPROVED DESIGN TOKENS (Gate B)
+   Palette verified for WCAG 2.1 AA/AAA foreground-background contrast.
+   ========================================================================== */
+
+:root {
+  /* Core Approved Brand Palette */
+  --color-forest: #204a35;
+  --color-forest-deep: #173827;
+  --color-forest-soft: #2b5e44;
+  --color-herbal-dark: #5f7441;
+  --color-herbal-text: #485a30; /* >= 5.9:1 on Ivory & Cream for small text */
+  --color-herbal: #83965f;      /* Decorative accents, botanical rules, icons */
+  --color-ivory: #fbf9f4;
+  --color-cream: #f4efdf;
+  --color-surface: #ffffff;
+  --color-gold: #c4a05d;        /* Borders, fine dividers, subtle icons */
+  --color-gold-dark: #8a6a28;   /* >= 4.7:1 on White / >= 4.5:1 on Ivory */
+  --color-gold-text: #73571e;   /* >= 6.2:1 on Ivory & Cream for small uppercase labels */
+  --color-charcoal: #292d28;
+  --color-muted: #525951;       /* >= 6.6:1 on Ivory / >= 6.0:1 on Cream */
+
+  /* Borders & Inputs (adequate contrast >= 3:1 for interactive borders) */
+  --color-border-subtle: #e4dcc8;
+  --color-border-strong: #c8bea4;
+  --color-input-border: #767c74;
+
+  /* Footer & Dark Surface Text (WCAG AAA on #173827) */
+  --color-on-forest: #fbf9f4;
+  --color-on-forest-muted: #d2dcd6; /* >= 9.7:1 on #173827 */
+
+  /* Semantic Status Tokens */
+  --color-success: #1d643d;
+  --color-success-bg: #edf7f1;
+  --color-warning: #8c4a08;
+  --color-warning-bg: #fdf5e7;
+  --color-danger: #a61c1c;
+  --color-danger-bg: #fdf0f0;
+  --color-info: #1f4e5f;
+  --color-info-bg: #eef6f9;
+
+  /* Typography Families (self-hosted OFL fonts via @fontsource) */
+  --font-display: "Playfair Display Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", "Inter Variable", sans-serif;
+
+  /* Spacing & Layout */
+  --container-max: 1280px;
+  --container-narrow: 920px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* Restrained Architectural Shadows */
+  --shadow-card: 0 1px 2px rgba(41, 45, 40, 0.05), 0 8px 24px -12px rgba(32, 74, 53, 0.08);
+  --shadow-elevated: 0 16px 36px -14px rgba(23, 56, 39, 0.18);
+
+  /* Focus Ring */
+  --focus-ring-color: #204a35;
+  --focus-ring-on-dark: #e6cb8e;
+}

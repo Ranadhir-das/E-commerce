@@ -1,0 +1,17 @@
+# Enforce LF line endings for cross-platform Linux production portability
+* text=auto eol=lf
+
+# Windows batch/PowerShell scripts may use CRLF if needed
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.pdf binary
+*.woff2 binary
+*.woff binary

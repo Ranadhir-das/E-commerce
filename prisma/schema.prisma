@@ -1,0 +1,128 @@
+// SASA Ayurveda — Gate B Database Foundation Schema
+// Full 30-table logical model is maintained in docs/project/DATABASE_SCHEMA.md.
+// Subsequent domain tables (catalogue, carts, orders, payments, CMS) will be added
+// via controlled additive migrations in Gates C–F.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum TaxMode {
+  INCLUSIVE
+  EXCLUSIVE
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  name            String     @db.VarChar(120)
+  email           String     @unique @db.VarChar(255)
+  mobile          String     @db.VarChar(20)
+  passwordHash    String     @map("password_hash") @db.Text
+  role            UserRole   @default(CUSTOMER)
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]           @relation("AuditActor")
+
+  @@index([mobile])
+  @@index([role, status])
+  @@map("users")
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  ipAddress String?   @map("ip_address") @db.VarChar(64)
+  userAgent String?   @map("user_agent") @db.VarChar(512)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id                String   @id @default(uuid()) @db.Uuid
+  actorUserId       String?  @map("actor_user_id") @db.Uuid
+  actorRole         String   @map("actor_role") @db.VarChar(32)
+  action            String   @db.VarChar(80)
+  entityType        String   @map("entity_type") @db.VarChar(64)
+  entityId          String?  @map("entity_id") @db.VarChar(64)
+  metadataSanitized Json     @map("metadata_sanitized")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// Singleton non-secret store configuration row (id = 1).
+// NEVER store API keys, database passwords, SMTP passwords, or payment secrets here.
+model StoreSetting {
+  id                         Int      @id @default(1)
+  storeName                  String   @default("SASA Ayurveda") @map("store_name") @db.VarChar(140)
+  legalEntityName            String   @default("Pending Client Legal Confirmation") @map("legal_entity_name") @db.VarChar(200)
+  gstin                      String?  @db.VarChar(20)
+  sellerStateCode            String?  @map("seller_state_code") @db.VarChar(10)
+  taxMode                    TaxMode  @default(INCLUSIVE) @map("tax_mode")
+  defaultGstRateBps          Int      @default(0) @map("default_gst_rate_bps")
+  invoicePrefix              String   @default("SASA") @map("invoice_prefix") @db.VarChar(20)
+  codEnabled                 Boolean  @default(true) @map("cod_enabled")
+  codMinOrderPaise           Int      @default(0) @map("cod_min_order_paise")
+  codMaxOrderPaise           Int?     @map("cod_max_order_paise")
+  codFeePaise                Int      @default(0) @map("cod_fee_paise")
+  flatShippingPaise          Int      @default(0) @map("flat_shipping_paise")
+  freeShippingThresholdPaise Int      @default(0) @map("free_shipping_threshold_paise")
+  defaultLowStockThreshold   Int      @default(5) @map("default_low_stock_threshold")
+  contactPhone               String   @default("+91 9685662123") @map("contact_phone") @db.VarChar(30)
+  whatsappNumber             String   @default("919685662123") @map("whatsapp_number") @db.VarChar(30)
+  contactEmail               String   @default("sasaayurved@gmail.com") @map("contact_email") @db.VarChar(255)
+  contactAddress             String   @default("Main Road NH 44, In Front of Krishna Hotel, Kareli, Dist - Narsinghpur, M.P. 487221") @map("contact_address") @db.Text
+  businessHours              String?  @map("business_hours") @db.VarChar(200)
+  displayTimezone            String   @default("Asia/Kolkata") @map("display_timezone") @db.VarChar(64)
+  smtpFromName               String?  @map("smtp_from_name") @db.VarChar(120)
+  smtpFromEmail              String?  @map("smtp_from_email") @db.VarChar(255)
+  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("store_settings")
+}

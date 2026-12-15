@@ -1,0 +1,58 @@
+# Dependencies & project-isolated runtime
+/node_modules
+/.runtime
+/.pnp
+.pnp.*
+
+# Next.js & build outputs
+/.next/
+/out/
+/build/
+/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Generated Prisma client (regenerated via npm run db:generate)
+/src/generated/
+
+# Environment files & secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+credentials*.json
+*secret*.json
+
+# Logs & temporary files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+/logs/
+/tmp/
+/temp/
+.DS_Store
+Thumbs.db
+
+# Test, coverage & browser artifacts
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# Database dumps & backups
+*.sql.gz
+*.dump
+*.bak
+/backups/
+
+# Private media, uploads & session data
+/uploads/*
+!/uploads/.gitkeep
+/private-media/
+/sessions/
+/customer-uploads/

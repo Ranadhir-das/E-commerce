@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-forest: var(--color-forest);
+  --color-forest-deep: var(--color-forest-deep);
+  --color-herbal-dark: var(--color-herbal-dark);
+  --color-herbal: var(--color-herbal);
+  --color-ivory: var(--color-ivory);
+  --color-cream: var(--color-cream);
+  --color-gold: var(--color-gold);
+  --color-gold-dark: var(--color-gold-dark);
+  --color-charcoal: var(--color-charcoal);
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-sans);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--color-charcoal);
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  [lang="hi"] {
+    font-family: var(--font-devanagari);
+    font-size-adjust: from-font;
+  }
+
+  @supports not (font-size-adjust: from-font) {
+    [lang="hi"] {
+      line-height: 1.65;
+    }
+  }
+
+  /* High-contrast visible keyboard focus indicators */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  /* Native modal dialog scroll containment (Modern Web Guidance) */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background: rgba(23, 56, 39, 0.56);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Visually hidden utility keeping focusable skip-links accessible */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  background-color: var(--color-forest);
+  color: var(--color-on-forest);
+  border: 2px solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Responsive Data Table with container-query card stacking (Modern Web Guidance) */
+.sasa-table-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.sasa-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+}
+
+.sasa-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background-color: var(--color-cream);
+  color: var(--color-charcoal);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border-strong);
+  white-space: nowrap;
+}
+
+.sasa-table tbody th,
+.sasa-table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sasa-table tbody tr:last-child th,
+.sasa-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@container (max-width: 560px) {
+  .sasa-table,
+  .sasa-table thead,
+  .sasa-table tbody,
+  .sasa-table tr,
+  .sasa-table th,
+  .sasa-table td {
+    display: block;
+  }
+
+  .sasa-table thead {
+    display: none;
+  }
+
+  .sasa-table tbody tr {
+    border-bottom: 1px solid var(--color-border-strong);
+    padding: 0.75rem 1rem;
+  }
+
+  .sasa-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .sasa-table tbody th,
+  .sasa-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 0;
+  }
+
+  .sasa-table tbody th::before,
+  .sasa-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-muted);
+    flex-shrink: 0;
+  }
+}
+
+/* Native <dialog> navigation drawer reset */
+.sasa-drawer-dialog {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+}
+
+.sasa-drawer-dialog[open] {
+  display: flex;
+  justify-content: flex-end;
+}
