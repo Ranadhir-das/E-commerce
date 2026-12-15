@@ -24,7 +24,9 @@
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate:deploy": "prisma migrate deploy",
-    "provision:dev-admin": "tsx --conditions=react-server scripts/provision-dev-admin.ts"
+    "provision:dev-admin": "tsx --conditions=react-server scripts/provision-dev-admin.ts",
+    "seed:dev-catalogue": "tsx scripts/seed-dev-catalogue.ts",
+    "clear:demo-catalogue": "tsx scripts/clear-demo-catalogue.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",

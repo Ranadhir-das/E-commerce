@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AuthError } from "@/server/auth/session-service";
 import { PasswordPolicyError } from "@/server/auth/password-hasher";
+import { DomainError } from "@/server/services/domain-errors";
 
 export interface ApiSuccessBody<T> {
   success: true;
@@ -74,6 +75,12 @@ export function handleApiError(error: unknown): NextResponse<ApiErrorBody> {
 
   if (error instanceof PasswordPolicyError) {
     return apiError(422, error.code, error.message);
+  }
+
+  if (error instanceof DomainError) {
+    return apiError(error.statusCode, error.code, error.message, {
+      fieldErrors: error.fieldErrors,
+    });
   }
 
   if (error instanceof AuthError) {

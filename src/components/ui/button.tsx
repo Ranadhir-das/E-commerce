@@ -7,15 +7,15 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#204A35] text-[#FBF9F4] border border-[#204A35] hover:bg-[#173827] hover:border-[#173827]",
+    "bg-[#12372A] text-[#FAF7EF] border border-[#12372A] hover:bg-[#0D291F] hover:border-[#0D291F]",
   secondary:
-    "bg-[#F4EFDF] text-[#204A35] border border-[#204A35] hover:bg-[#EAE2CC]",
+    "bg-[#F2ECE0] text-[#12372A] border border-[#12372A] hover:bg-[#E7DEC9]",
   gold:
-    "bg-[#FBF9F4] text-[#292D28] border border-[#C4A05D] hover:bg-[#F4EFDF] hover:border-[#8A6A28]",
+    "bg-[#FAF7EF] text-[#202820] border border-[#C6A15B] hover:bg-[#F2ECE0] hover:border-[#8A6A28]",
   ghost:
-    "bg-transparent text-[#292D28] border border-transparent hover:bg-[#F4EFDF]",
+    "bg-transparent text-[#202820] border border-transparent hover:bg-[#F2ECE0]",
   danger:
-    "bg-[#A61C1C] text-[#FFFFFF] border border-[#A61C1C] hover:bg-[#891616]",
+    "bg-[#8F1919] text-[#FFFFFF] border border-[#8F1919] hover:bg-[#731313]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

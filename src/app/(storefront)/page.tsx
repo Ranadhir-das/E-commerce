@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { HomepagePreview } from "@/components/storefront/homepage-preview";
+import { HomepageView } from "@/components/storefront/homepage-view";
+import { defaultCatalogueService } from "@/server/services/catalogue.service";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "SASA Ayurveda — Authentic Ayurvedic Wellness (Gate B Design Preview)",
+  title: "SASA Ayurveda — Authentic Ayurvedic Formulations & Wellness Store",
   description:
-    "Homepage visual foundation preview for the SASA Ayurveda e-commerce storefront.",
+    "Shop Ayurvedic formulations, botanical blends, and curated wellness combos from SASA Ayurveda with transparent pricing and direct WhatsApp support.",
 };
 
-export default function HomePage() {
-  return <HomepagePreview />;
+export default async function HomePage() {
+  const data = await defaultCatalogueService.getHomepageCatalogueData();
+  return <HomepageView {...data} />;
 }

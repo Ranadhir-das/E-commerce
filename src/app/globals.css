@@ -45,7 +45,7 @@
     font-family: var(--font-display);
     color: var(--color-charcoal);
     letter-spacing: -0.015em;
-    line-height: 1.2;
+    line-height: 1.18;
     text-wrap: balance;
   }
 
@@ -61,7 +61,7 @@
   }
 
   /* High-contrast visible keyboard focus indicators */
-  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: 2px;
   }
@@ -72,7 +72,7 @@
   }
 
   dialog::backdrop {
-    background: rgba(23, 56, 39, 0.56);
+    background: rgba(13, 41, 31, 0.58);
     overflow: hidden;
     overscroll-behavior: contain;
   }
@@ -103,6 +103,80 @@
   border-radius: var(--radius-sm);
   font-weight: 600;
   text-decoration: none;
+}
+
+/* Purposeful compositor-only product card elevation (respects reduced motion) */
+.sasa-product-card {
+  transition: border-color 0.2s ease, box-shadow 0.25s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sasa-product-card {
+    transition: transform 0.25s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+  }
+
+  .sasa-product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .sasa-product-card .sasa-product-img {
+    transition: transform 0.4s ease;
+  }
+
+  .sasa-product-card:hover .sasa-product-img {
+    transform: scale(1.03);
+  }
+}
+
+/* Native <details> accordion with smooth intrinsic-size reveal (Modern Web Guidance) */
+.sasa-accordion details {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sasa-accordion summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  font-weight: 600;
+  color: var(--color-charcoal);
+  cursor: pointer;
+}
+
+.sasa-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.sasa-accordion summary::after {
+  content: "+";
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-gold-text);
+  flex-shrink: 0;
+}
+
+.sasa-accordion details[open] > summary::after {
+  content: "−";
+}
+
+.sasa-accordion details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.sasa-accordion details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sasa-accordion details::details-content {
+    transition: block-size 0.28s ease-in-out, content-visibility 0.28s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
 }
 
 /* Responsive Data Table with container-query card stacking (Modern Web Guidance) */
@@ -188,7 +262,7 @@
   }
 }
 
-/* Native <dialog> navigation drawer reset */
+/* Native <dialog> slide-over drawer reset */
 .sasa-drawer-dialog {
   inset: 0;
   margin: 0;

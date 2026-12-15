@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Ayurvedic value combo pack presentation">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7EF"/>
+      <stop offset="100%" stop-color="#E8DFCA"/>
+    </linearGradient>
+    <linearGradient id="v1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E4534"/>
+      <stop offset="50%" stop-color="#12372A"/>
+      <stop offset="100%" stop-color="#0B221A"/>
+    </linearGradient>
+    <linearGradient id="g5" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9A7534"/>
+      <stop offset="50%" stop-color="#E3C684"/>
+      <stop offset="100%" stop-color="#8C672A"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg5)"/>
+  <circle cx="400" cy="390" r="265" fill="none" stroke="#C6A15B" stroke-opacity="0.28" stroke-width="1.5"/>
+  <!-- Stone Plinth -->
+  <rect x="145" y="588" width="510" height="34" rx="6" fill="#DDD2BC"/>
+  <rect x="145" y="588" width="510" height="6" rx="3" fill="#FAF7EF" fill-opacity="0.7"/>
+  <!-- Left Bottle -->
+  <rect x="228" y="218" width="102" height="38" rx="6" fill="url(#g5)"/>
+  <path d="M244 256 C244 276 196 290 196 326 L196 568 C196 582 206 592 220 592 L338 592 C352 592 362 582 362 568 L362 326 C362 290 314 276 314 256 Z" fill="url(#v1)"/>
+  <rect x="212" y="360" width="134" height="176" rx="3" fill="#FAF7EF"/>
+  <rect x="219" y="367" width="120" height="162" rx="2" fill="none" stroke="#C6A15B" stroke-width="1"/>
+  <text x="279" y="446" text-anchor="middle" font-family="Georgia, serif" font-size="18" letter-spacing="2.5" fill="#12372A">SASA</text>
+  <text x="279" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" letter-spacing="3" fill="#426B45">PACK I</text>
+  <!-- Right Bottle -->
+  <rect x="468" y="218" width="102" height="38" rx="6" fill="url(#g5)"/>
+  <path d="M484 256 C484 276 436 290 436 326 L436 568 C436 582 446 592 460 592 L578 592 C592 592 602 582 602 568 L602 326 C602 290 554 276 554 256 Z" fill="url(#v1)"/>
+  <rect x="452" y="360" width="134" height="176" rx="3" fill="#FAF7EF"/>
+  <rect x="459" y="367" width="120" height="162" rx="2" fill="none" stroke="#C6A15B" stroke-width="1"/>
+  <text x="519" y="446" text-anchor="middle" font-family="Georgia, serif" font-size="18" letter-spacing="2.5" fill="#12372A">SASA</text>
+  <text x="519" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" letter-spacing="3" fill="#426B45">PACK II</text>
+  <!-- Center Emblem Seal -->
+  <circle cx="400" cy="542" r="42" fill="#12372A" stroke="#C6A15B" stroke-width="2"/>
+  <text x="400" y="538" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.5" fill="#E6CB8E">VALUE</text>
+  <text x="400" y="554" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.5" fill="#FAF7EF">COMBO</text>
+</svg>

@@ -1,103 +1,237 @@
-import { Leaf } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { Check, Heart, ShoppingBag } from "lucide-react";
+import { useStorefront } from "@/components/storefront/storefront-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { calculateDiscountPercent, formatInrFromPaise } from "@/lib/money";
-
-export interface ProductCardData {
-  slug: string;
-  title: string;
-  titleHi?: string;
-  categoryName: string;
-  shortDescription: string;
-  mrpPaise: number;
-  sellingPricePaise: number;
-  packLabel: string;
-  statusNote?: string;
-  isPreviewPlaceholder?: boolean;
-  href?: string;
-}
+import { formatInrFromPaise } from "@/lib/money";
+import { FALLBACK_PRODUCT_IMAGE_URL } from "@/lib/media-url";
+import type { ProductCardSummaryDTO } from "@/types/storefront";
 
 export function ProductCard({
   product,
-  onPreviewAction,
+  priorityImage = false,
 }: {
-  product: ProductCardData;
-  onPreviewAction?: () => void;
+  product: ProductCardSummaryDTO;
+  priorityImage?: boolean;
 }) {
-  const discountPct = calculateDiscountPercent(
-    product.mrpPaise,
-    product.sellingPricePaise,
-  );
+  const router = useRouter();
+  const { addToCart, isWishlisted, toggleWishlist } = useStorefront();
+  const [adding, setAdding] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+
+  const saved = isWishlisted(product.id);
+  const imageUrl = product.primaryImage?.url ?? FALLBACK_PRODUCT_IMAGE_URL;
+  const imageAlt = product.primaryImage?.altText ?? product.title;
+
+  async function handleQuickAdd() {
+    if (!product.defaultVariantId || !product.inStock) return;
+    setAdding(true);
+    setFeedback(null);
+    const res = await addToCart(product.defaultVariantId, 1, { openDrawer: true });
+    setAdding(false);
+    if (res.ok) {
+      setJustAdded(true);
+      setTimeout(() => setJustAdded(false), 1800);
+    } else if (res.error) {
+      setFeedback(res.error);
+    }
+  }
+
+  async function handleWishlistClick() {
+    setWishlistBusy(true);
+    setFeedback(null);
+    const res = await toggleWishlist(product.id, product.defaultVariantId);
+    setWishlistBusy(false);
+    if (res.requiresAuth) {
+      router.push("/wishlist");
+      return;
+    }
+    if (!res.ok && res.error) {
+      setFeedback(res.error);
+    }
+  }
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[8px] border border-[#E4DCC8] bg-white shadow-[0_1px_2px_rgba(41,45,40,0.04)]">
-      {/* Product Visual Frame — Development Placeholder when real studio photography is pending */}
-      <div className="relative flex aspect-[4/3] flex-col items-center justify-center border-b border-[#E4DCC8] bg-[#F4EFDF] px-6 py-8 text-center">
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <Badge tone="herbal">{product.categoryName}</Badge>
-          {discountPct > 0 && <Badge tone="gold">{discountPct}% OFF</Badge>}
+    <article
+      data-testid="product-card"
+      data-product-slug={product.slug}
+      className="sasa-product-card group flex flex-col overflow-hidden rounded-[10px] border border-[#E4DCC8] bg-white shadow-[0_1px_2px_rgba(18,55,42,0.04)]"
+    >
+      {/* Product Visual Frame */}
+      <div className="relative aspect-square overflow-hidden border-b border-[#EFE8D8] bg-[#F2ECE0]">
+        <Link
+          href={`/products/${product.slug}`}
+          className="block h-full w-full"
+          aria-label={`View ${product.title}`}
+        >
+          <Image
+            src={imageUrl}
+            alt={imageAlt}
+            width={800}
+            height={800}
+            unoptimized={imageUrl.endsWith(".svg")}
+            priority={priorityImage}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="sasa-product-img h-full w-full object-cover"
+          />
+        </Link>
+
+        {/* Top-Left Merchandising Badges (kept strictly clear of top-right wishlist button) */}
+        <div className="pointer-events-none absolute top-3 left-3 right-14 flex flex-wrap gap-1.5">
+          {!product.inStock ? (
+            <Badge tone="danger">Out of Stock</Badge>
+          ) : (
+            <>
+              {product.maxDiscountPercent > 0 && (
+                <Badge tone="forest">{product.maxDiscountPercent}% OFF</Badge>
+              )}
+              {product.hasCombo && <Badge tone="gold">Combo Available</Badge>}
+              {product.badges.includes("NEW") && <Badge tone="herbal">New</Badge>}
+            </>
+          )}
+          {product.isSyntheticDemo && <Badge tone="neutral">Sample</Badge>}
         </div>
 
-        <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#C4A05D] bg-[#FBF9F4] text-[#204A35]">
-          <Leaf className="h-9 w-9" aria-hidden="true" />
-        </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#73571E]">
-          Development Placeholder Artwork
-        </p>
-        <p className="mt-1 max-w-xs text-xs text-[#525951]">
-          Awaiting client-approved studio product photography (legacy AI box art excluded).
-        </p>
+        {/* Top-Right Wishlist Button */}
+        <button
+          type="button"
+          disabled={wishlistBusy}
+          onClick={handleWishlistClick}
+          aria-label={
+            saved
+              ? `Remove ${product.title} from wishlist`
+              : `Save ${product.title} to wishlist`
+          }
+          aria-pressed={saved}
+          className={`absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+            saved
+              ? "border-[#12372A] bg-[#12372A] text-[#FAF7EF]"
+              : "border-[#E4DCC8] bg-white/95 text-[#202820] hover:border-[#12372A] hover:text-[#12372A]"
+          }`}
+        >
+          <Heart
+            className="h-4 w-4"
+            fill={saved ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+        </button>
       </div>
 
       {/* Product Metadata */}
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#485A30]">
-          {product.packLabel}
-        </p>
-        <h3 className="mt-1.5 text-xl font-semibold text-[#292D28]">
-          {product.title}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <Link
+            href={`/categories/${product.category.slug}`}
+            className="font-medium uppercase tracking-[0.12em] text-[#355838] hover:underline"
+          >
+            {product.category.name}
+          </Link>
+          {product.variantCount > 1 && (
+            <span className="text-[#4F584F]">
+              {product.variantCount} packs
+            </span>
+          )}
+        </div>
+
+        <h3 className="mt-1.5 font-serif text-lg font-semibold leading-snug text-[#202820]">
+          <Link
+            href={`/products/${product.slug}`}
+            className="hover:text-[#12372A]"
+          >
+            {product.title}
+          </Link>
         </h3>
+
         {product.titleHi && (
-          <p lang="hi" className="mt-0.5 text-sm text-[#525951]">
+          <p lang="hi" className="mt-0.5 text-xs text-[#4F584F]">
             {product.titleHi}
           </p>
         )}
-        <p className="mt-2.5 text-sm leading-relaxed text-[#525951]">
-          {product.shortDescription}
-        </p>
 
-        {product.statusNote && (
-          <p className="mt-3 rounded-[4px] border border-[#E4DCC8] bg-[#FBF9F4] px-3 py-2 text-xs text-[#525951]">
-            {product.statusNote}
+        {product.shortDescription && (
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#4F584F]">
+            {product.shortDescription}
           </p>
         )}
 
-        <div className="mt-auto pt-5">
-          <div className="flex items-baseline gap-2.5 border-t border-[#E4DCC8] pt-4">
-            <span className="text-xl font-semibold text-[#204A35]">
-              {formatInrFromPaise(product.sellingPricePaise)}
-            </span>
-            {product.mrpPaise > product.sellingPricePaise && (
-              <span className="text-sm text-[#525951] line-through">
-                MRP {formatInrFromPaise(product.mrpPaise)}
+        {feedback && (
+          <p role="alert" className="mt-2 text-xs font-medium text-[#8F1919]">
+            {feedback}
+          </p>
+        )}
+
+        <div className="mt-auto pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[#EFE8D8] pt-3.5">
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-semibold text-[#12372A]">
+                {product.variantCount > 1 ? "From " : ""}
+                {formatInrFromPaise(product.minPricePaise)}
               </span>
-            )}
+              {product.matchedMrpPaise > product.minPricePaise && (
+                <span className="text-xs text-[#5F685F] line-through">
+                  {formatInrFromPaise(product.matchedMrpPaise)}
+                </span>
+              )}
+            </div>
+            <span
+              className={`text-xs font-medium ${
+                product.inStock ? "text-[#1A5C38]" : "text-[#8F1919]"
+              }`}
+            >
+              {product.inStock
+                ? product.totalAvailableStock <= 5
+                  ? `Only ${product.totalAvailableStock} left`
+                  : "In Stock"
+                : "Out of Stock"}
+            </span>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            {onPreviewAction ? (
-              <Button variant="primary" size="md" onClick={onPreviewAction} className="flex-1">
-                Inspect Gate C Preview
-              </Button>
-            ) : (
+          <div className="mt-3.5 flex gap-2">
+            {!product.inStock ? (
               <ButtonLink
-                href={product.href ?? "/#featured-product"}
-                variant="primary"
-                size="md"
-                className="flex-1"
+                href={`/products/${product.slug}`}
+                variant="gold"
+                size="sm"
+                className="w-full"
               >
-                View Product Preview
+                View Details
               </ButtonLink>
+            ) : product.variantCount > 1 ? (
+              <ButtonLink
+                href={`/products/${product.slug}`}
+                variant="primary"
+                size="sm"
+                className="w-full"
+              >
+                Select Pack
+              </ButtonLink>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                loading={adding}
+                onClick={handleQuickAdd}
+                className="w-full"
+              >
+                {justAdded ? (
+                  <>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    Added to Bag
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                    Add to Bag
+                  </>
+                )}
+              </Button>
             )}
           </div>
         </div>

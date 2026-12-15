@@ -1,11 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
-
-const SCREENSHOT_DIR = path.resolve(
-  process.cwd(),
-  "docs/project/design-previews/gate-b",
-);
 
 const VIEWPORTS = [
   { name: "1440px-desktop", width: 1440, height: 900 },
@@ -15,11 +8,7 @@ const VIEWPORTS = [
   { name: "360px-mobile", width: 360, height: 800 },
 ] as const;
 
-test.beforeAll(() => {
-  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-});
-
-test("API foundation health, RBAC rejection, preserved /how-it-works, and true HTTP 404", async ({
+test("Gate B Regression — API foundation health, RBAC rejection, preserved /how-it-works, and true HTTP 404", async ({
   request,
 }) => {
   const health = await request.get("/api/v1/health");
@@ -27,6 +16,7 @@ test("API foundation health, RBAC rejection, preserved /how-it-works, and true H
   const healthJson = await health.json();
   expect(healthJson.success).toBe(true);
   expect(healthJson.data.service).toBe("sasa-ayurveda-ecommerce");
+  expect(healthJson.data.database).toBe("connected");
 
   const me = await request.get("/api/v1/auth/me");
   expect(me.status()).toBe(401);
@@ -42,7 +32,7 @@ test("API foundation health, RBAC rejection, preserved /how-it-works, and true H
 });
 
 for (const vp of VIEWPORTS) {
-  test(`Homepage responsive layout, console purity & screenshots at ${vp.name}`, async ({
+  test(`Gate B Regression — Responsive layout, console purity, WhatsApp clearance & zero dev jargon at ${vp.name}`, async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -53,17 +43,16 @@ for (const vp of VIEWPORTS) {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    const response = await page.goto("/", { waitUntil: "networkidle" });
+    const response = await page.goto("/", { waitUntil: "load" });
     expect(response?.status()).toBe(200);
 
-    // Semantic landmarks & compliance safeguards
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("main#main-content")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
     expect(await page.locator("h1").count()).toBe(1);
     expect(await page.locator('[lang="hi"]').count()).toBeGreaterThan(0);
 
-    // Ensure forbidden unverified legacy claims / dark patterns are NOT present
+    // Ensure forbidden legacy claims AND internal development jargon never appear on public pages
     const bodyText = await page.locator("body").innerText();
     for (const forbidden of [
       "राम बाण इलाज",
@@ -71,6 +60,11 @@ for (const vp of VIEWPORTS) {
       "ववासीर",
       "27 people viewing",
       "octor-formulated",
+      "Gate A",
+      "Gate B",
+      "Gate C",
+      "Gate D",
+      "migration verification",
     ]) {
       expect(bodyText).not.toContain(forbidden);
     }
@@ -82,51 +76,30 @@ for (const vp of VIEWPORTS) {
     }));
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
 
-    // Verify WhatsApp floating CTA does NOT overlap the sticky header or hero primary CTA
+    // WhatsApp floating CTA does NOT overlap sticky header or viewport edges
     const overlapCheck = await page.evaluate(() => {
       const fab = document.querySelector('[data-testid="whatsapp-fab"]');
       const header = document.querySelector("header");
       if (!fab || !header) return { ok: false, reason: "Missing fab or header" };
       const f = fab.getBoundingClientRect();
       const h = header.getBoundingClientRect();
-      const overlapsHeader = !(f.right < h.left || f.left > h.right || f.bottom < h.top || f.top > h.bottom);
+      const overlapsHeader = !(
+        f.right < h.left ||
+        f.left > h.right ||
+        f.bottom < h.top ||
+        f.top > h.bottom
+      );
       return {
-        ok: !overlapsHeader && f.right <= window.innerWidth + 1 && f.bottom <= window.innerHeight + 1,
+        ok:
+          !overlapsHeader &&
+          f.right <= window.innerWidth + 1 &&
+          f.bottom <= window.innerHeight + 1,
         overlapsHeader,
-        fabRect: { top: Math.round(f.top), left: Math.round(f.left), right: Math.round(f.right), bottom: Math.round(f.bottom) },
       };
     });
     expect(overlapCheck.ok, JSON.stringify(overlapCheck)).toBe(true);
 
-    // Capture full-page screenshot at every required viewport
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-full.png`),
-      fullPage: true,
-    });
-
-    // Capture above-the-fold hero + header screenshot
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-hero-header.png`),
-      fullPage: false,
-    });
-
-    // Capture desktop/mobile section close-ups
-    if (vp.width === 1440 || vp.width === 390) {
-      await page.locator("#featured-product").scrollIntoViewIfNeeded();
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-product-presentation.png`),
-        fullPage: false,
-      });
-
-      await page.locator("footer").scrollIntoViewIfNeeded();
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-footer.png`),
-        fullPage: false,
-      });
-    }
-
-    // Mobile & tablet navigation drawer + keyboard Escape check
+    // Mobile/tablet drawer open & Escape dismiss
     if (vp.width <= 1024) {
       await page.evaluate(() => window.scrollTo(0, 0));
       const menuBtn = page.getByRole("button", { name: "Open navigation menu" });
@@ -135,13 +108,6 @@ for (const vp of VIEWPORTS) {
 
       const drawer = page.locator("#mobile-nav-drawer");
       await expect(drawer).toBeVisible();
-
-      if (vp.width === 390 || vp.width === 360 || vp.width === 768) {
-        await page.screenshot({
-          path: path.join(SCREENSHOT_DIR, `${vp.name}-mobile-nav-open.png`),
-          fullPage: false,
-        });
-      }
 
       await page.keyboard.press("Escape");
       await expect(drawer).toBeHidden();
@@ -152,9 +118,11 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-test("Keyboard navigation, skip link, and native dialog accessibility", async ({ page }) => {
+test("Gate B Regression — Keyboard navigation, skip link, native dialog & /how-it-works", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/", { waitUntil: "load" });
 
   // First Tab lands on skip link
   await page.keyboard.press("Tab");
@@ -163,19 +131,22 @@ test("Keyboard navigation, skip link, and native dialog accessibility", async ({
   );
   expect(focusedHref).toBe("#main-content");
 
-  // Open product preview native <dialog> via keyboard Enter and close with Escape
-  const previewBtn = page.getByRole("button", { name: "Inspect Gate C Preview" });
-  await previewBtn.focus();
+  // Open Cart native <dialog> drawer via keyboard Enter and dismiss via Escape
+  const cartBtn = page.getByTestId("header-cart-button");
+  await cartBtn.focus();
   await page.keyboard.press("Enter");
-  const modal = page.locator("dialog[open]");
+  const modal = page.locator("#storefront-cart-drawer[open]");
   await expect(modal).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(modal).toBeHidden();
 
-  // Navigate to preserved /how-it-works page
-  await page.goto("/how-it-works", { waitUntil: "networkidle" });
+  // Navigate to preserved /how-it-works page (no dev jargon)
+  await page.goto("/how-it-works", { waitUntil: "load" });
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "How SASA Ayurveda Formulations Support Everyday Care",
   );
+  const text = await page.locator("body").innerText();
+  expect(text).not.toContain("Gate A");
+  expect(text).not.toContain("Gate D");
 });

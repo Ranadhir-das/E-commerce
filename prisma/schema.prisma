@@ -1,7 +1,9 @@
-// SASA Ayurveda — Gate B Database Foundation Schema
+// SASA Ayurveda — Gate B & Gate C Database Schema
 // Full 30-table logical model is maintained in docs/project/DATABASE_SCHEMA.md.
-// Subsequent domain tables (catalogue, carts, orders, payments, CMS) will be added
-// via controlled additive migrations in Gates C–F.
+// Gate B: users, sessions, password_reset_tokens, audit_logs, store_settings
+// Gate C: categories, products, product_images, product_variants, coupons, carts, cart_items, wishlists
+// Subsequent domain tables (addresses, orders, payments, CMS, enquiries) will be added
+// via controlled additive migrations in Gates D–F.
 
 generator client {
   provider = "prisma-client"
@@ -27,6 +29,17 @@ enum TaxMode {
   EXCLUSIVE
 }
 
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FIXED
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   name            String     @db.VarChar(120)
@@ -43,6 +56,8 @@ model User {
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
   auditLogs           AuditLog[]           @relation("AuditActor")
+  cart                Cart?
+  wishlists           Wishlist[]
 
   @@index([mobile])
   @@index([role, status])
@@ -125,4 +140,191 @@ model StoreSetting {
   updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("store_settings")
+}
+
+// ============================================================================
+// GATE C — PRODUCT CATALOGUE, VARIANTS, COUPONS, CARTS & WISHLISTS
+// ============================================================================
+
+model Category {
+  id              String     @id @default(uuid()) @db.Uuid
+  parentId        String?    @map("parent_id") @db.Uuid
+  name            String     @db.VarChar(120)
+  nameHi          String?    @map("name_hi") @db.VarChar(160)
+  slug            String     @unique @db.VarChar(140)
+  description     String?    @db.Text
+  imageUrl        String?    @map("image_url") @db.Text
+  isActive        Boolean    @default(true) @map("is_active")
+  sortOrder       Int        @default(0) @map("sort_order")
+  metaTitle       String?    @map("meta_title") @db.VarChar(160)
+  metaDescription String?    @map("meta_description") @db.VarChar(320)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId, isActive, sortOrder])
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id                  String        @id @default(uuid()) @db.Uuid
+  categoryId          String        @map("category_id") @db.Uuid
+  title               String        @db.VarChar(200)
+  titleHi             String?       @map("title_hi") @db.VarChar(240)
+  slug                String        @unique @db.VarChar(220)
+  shortDescription    String?       @map("short_description") @db.Text
+  description         String        @db.Text
+  descriptionHi       String?       @map("description_hi") @db.Text
+  ingredients         String?       @db.Text
+  benefits            String?       @db.Text
+  directionsForUse    String?       @map("directions_for_use") @db.Text
+  precautions         String?       @db.Text
+  licenceInfo         String?       @map("licence_info") @db.Text
+  manufacturerDetails String?       @map("manufacturer_details") @db.Text
+  disclaimer          String?       @db.Text
+  attributesJson      Json?         @map("attributes_json")
+  hsnCode             String?       @map("hsn_code") @db.VarChar(20)
+  gstRateBps          Int           @default(0) @map("gst_rate_bps")
+  badges              String[]      @default([])
+  isFeatured          Boolean       @default(false) @map("is_featured")
+  isBestseller        Boolean       @default(false) @map("is_bestseller")
+  isSyntheticDemo     Boolean       @default(false) @map("is_synthetic_demo")
+  status              ProductStatus @default(DRAFT)
+  metaTitle           String?       @map("meta_title") @db.VarChar(160)
+  metaDescription     String?       @map("meta_description") @db.VarChar(320)
+  deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images    ProductImage[]
+  variants  ProductVariant[]
+  wishlists Wishlist[]
+
+  @@index([categoryId, status])
+  @@index([status, isFeatured])
+  @@index([status, isBestseller])
+  @@index([status, deletedAt])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  url       String   @db.Text
+  altText   String   @map("alt_text") @db.VarChar(255)
+  width     Int?
+  height    Int?
+  isPrimary Boolean  @default(false) @map("is_primary")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id                String    @id @default(uuid()) @db.Uuid
+  productId         String    @map("product_id") @db.Uuid
+  sku               String    @unique @db.VarChar(64)
+  packLabel         String    @map("pack_label") @db.VarChar(120)
+  packLabelHi       String?   @map("pack_label_hi") @db.VarChar(160)
+  isCombo           Boolean   @default(false) @map("is_combo")
+  mrpPaise          Int       @map("mrp_paise")
+  pricePaise        Int       @map("price_paise")
+  stockOnHand       Int       @default(0) @map("stock_on_hand")
+  stockReserved     Int       @default(0) @map("stock_reserved")
+  lowStockThreshold Int?      @map("low_stock_threshold")
+  weightGrams       Int?      @map("weight_grams")
+  isActive          Boolean   @default(true) @map("is_active")
+  sortOrder         Int       @default(0) @map("sort_order")
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product            Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  cartItems          CartItem[]
+  preferredWishlists Wishlist[] @relation("WishlistPreferredVariant")
+
+  @@index([productId, isActive, sortOrder])
+  @@index([stockOnHand, stockReserved])
+  @@map("product_variants")
+}
+
+model Coupon {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique @db.VarChar(40)
+  description      String?            @db.VarChar(255)
+  discountType     CouponDiscountType @map("discount_type")
+  discountValue    Int                @map("discount_value")
+  maxDiscountPaise Int?               @map("max_discount_paise")
+  minOrderPaise    Int                @default(0) @map("min_order_paise")
+  maxUses          Int?               @map("max_uses")
+  maxUsesPerUser   Int?               @default(1) @map("max_uses_per_user")
+  usedCount        Int                @default(0) @map("used_count")
+  startsAt         DateTime?          @map("starts_at") @db.Timestamptz(6)
+  expiresAt        DateTime?          @map("expires_at") @db.Timestamptz(6)
+  isActive         Boolean            @default(true) @map("is_active")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  carts Cart[]
+
+  @@index([isActive, expiresAt])
+  @@map("coupons")
+}
+
+model Cart {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String?   @unique @map("user_id") @db.Uuid
+  anonymousTokenHash String?   @unique @map("anonymous_token_hash") @db.Char(64)
+  couponId           String?   @map("coupon_id") @db.Uuid
+  expiresAt          DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user   User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items  CartItem[]
+
+  @@index([expiresAt])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @map("cart_id") @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  productId          String   @map("product_id") @db.Uuid
+  preferredVariantId String?  @map("preferred_variant_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product          Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  preferredVariant ProductVariant? @relation("WishlistPreferredVariant", fields: [preferredVariantId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("wishlists")
 }

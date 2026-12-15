@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Amber glass Ayurvedic apothecary bottle">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7EF"/>
+      <stop offset="55%" stop-color="#F2ECE0"/>
+      <stop offset="100%" stop-color="#E7DEC9"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E3F31"/>
+      <stop offset="28%" stop-color="#2D5A46"/>
+      <stop offset="72%" stop-color="#12372A"/>
+      <stop offset="100%" stop-color="#0B221A"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#A8823D"/>
+      <stop offset="40%" stop-color="#DFC07D"/>
+      <stop offset="80%" stop-color="#B9914A"/>
+      <stop offset="100%" stop-color="#8C6B2E"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#12372A" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#12372A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="390" r="245" fill="none" stroke="#C6A15B" stroke-opacity="0.28" stroke-width="1.5"/>
+  <circle cx="400" cy="390" r="228" fill="none" stroke="#426B45" stroke-opacity="0.12" stroke-width="1"/>
+  <path d="M120 620 C175 560 220 510 265 490 C235 545 195 595 145 645 Z" fill="#426B45" fill-opacity="0.14"/>
+  <path d="M680 210 C625 260 580 305 535 330 C565 275 605 230 655 185 Z" fill="#426B45" fill-opacity="0.14"/>
+  <ellipse cx="400" cy="642" rx="155" ry="26" fill="url(#shadow)"/>
+  <!-- Cap -->
+  <rect x="336" y="158" width="128" height="46" rx="8" fill="url(#gold)"/>
+  <rect x="342" y="166" width="116" height="4" rx="2" fill="#FAF7EF" fill-opacity="0.35"/>
+  <!-- Neck -->
+  <rect x="352" y="204" width="96" height="36" fill="#0F2D22"/>
+  <!-- Bottle Body -->
+  <path d="M352 240 C352 262 292 276 292 318 L292 598 C292 618 308 632 328 632 L472 632 C492 632 508 618 508 598 L508 318 C508 276 448 262 448 240 Z" fill="url(#glass)"/>
+  <!-- Glass Highlight -->
+  <rect x="314" y="316" width="16" height="282" rx="8" fill="#FAF7EF" fill-opacity="0.12"/>
+  <!-- Editorial Label -->
+  <rect x="312" y="344" width="176" height="226" rx="4" fill="#FAF7EF"/>
+  <rect x="320" y="352" width="160" height="210" rx="2" fill="none" stroke="#C6A15B" stroke-width="1.2"/>
+  <path d="M400 378 C414 392 414 410 400 424 C386 410 386 392 400 378 Z" fill="#12372A"/>
+  <path d="M400 390 C418 394 426 408 420 422 C406 420 396 408 400 390 Z" fill="#426B45" fill-opacity="0.8"/>
+  <path d="M400 390 C382 394 374 408 380 422 C394 420 404 408 400 390 Z" fill="#426B45" fill-opacity="0.8"/>
+  <line x1="350" y1="444" x2="450" y2="444" stroke="#C6A15B" stroke-width="1"/>
+  <text x="400" y="476" text-anchor="middle" font-family="Georgia, serif" font-size="22" letter-spacing="3" fill="#12372A">SASA</text>
+  <text x="400" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" letter-spacing="4" fill="#426B45">AYURVEDA</text>
+  <line x1="364" y1="518" x2="436" y2="518" stroke="#E4DCC8" stroke-width="1"/>
+  <text x="400" y="542" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" letter-spacing="2" fill="#73571E">BOTANICAL FORMULATION</text>
+</svg>

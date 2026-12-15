@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Heart,
   Menu,
@@ -13,45 +13,17 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/storefront/brand-logo";
-import { AccessibleDialog } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+import { useStorefront } from "@/components/storefront/storefront-provider";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { buildWhatsAppUrl, SITE_CONFIG } from "@/config/site";
 
-type PreviewFeature = "search" | "account" | "wishlist" | "cart" | null;
-
-const PREVIEW_COPY: Record<
-  Exclude<PreviewFeature, null>,
-  { title: string; gate: string; body: string }
-> = {
-  search: {
-    title: "Catalogue Search — Scheduled for Gate C",
-    gate: "Gate C (FR-02)",
-    body: "Live database-backed product search, category/subcategory filtering, price sorting, and stock availability views will be activated in Gate C once the storefront catalogue module is implemented.",
-  },
-  account: {
-    title: "Customer Account Portal — Scheduled for Gate D",
-    gate: "Gate D (FR-09 to FR-13)",
-    body: "Customer registration, login, password reset, saved shipping addresses, order history, tracking, and invoice downloads are built upon the Gate B authentication foundation and will launch in Gate D & Gate F.",
-  },
-  wishlist: {
-    title: "Saved Wishlist — Scheduled for Gate C",
-    gate: "Gate C (FR-05)",
-    body: "Saving favourite Ayurvedic formulations and moving items directly to your shopping cart will be enabled with the persistent storefront cart module in Gate C.",
-  },
-  cart: {
-    title: "Shopping Cart — Scheduled for Gate C",
-    gate: "Gate C (FR-05)",
-    body: "Anonymous cookie-backed cart persistence, authenticated cart merge, coupon validation, and server-calculated totals will be enabled in Gate C, followed by Razorpay & COD checkout in Gate F.",
-  },
-};
-
 export function StorefrontHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { cart, setCartDrawerOpen, user, wishlistItems } = useStorefront();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activePreview, setActivePreview] = useState<PreviewFeature>(null);
   const desktopSearchId = useId();
   const mobileSearchId = useId();
 
@@ -75,52 +47,67 @@ export function StorefrontHeader() {
 
   function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const trimmed = searchQuery.trim();
     setDrawerOpen(false);
-    setActivePreview("search");
+    if (trimmed) {
+      router.push(`/shop?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      router.push("/shop");
+    }
   }
+
+  const cartItemCount = cart?.itemCount ?? 0;
+  const wishlistCount = wishlistItems.length;
 
   return (
     <>
-      {/* 1. Announcement Bar */}
-      <div className="bg-[#204A35] text-[#FBF9F4] border-b border-[#2B5E44]">
+      {/* Announcement Bar */}
+      <div className="border-b border-[#1D4E3C] bg-[#0D291F] text-[#FAF7EF]">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-xs sm:px-6 lg:px-8">
           <p className="font-medium tracking-[0.02em]">
-            <span lang="hi" className="text-[#E6CB8E]">
-              आयुर्वेदिक स्वास्थ्य
+            <span lang="hi" className="text-[#E8D09B]">
+              {SITE_CONFIG.brandTaglineHi}
             </span>
-            <span className="mx-2 text-[#83965F]" aria-hidden="true">
-              |
-            </span>
-            Direct WhatsApp Support: {SITE_CONFIG.contact.phoneDisplay}
           </p>
-          <p className="text-[#D2DCD6]">
-            Gate B Design Preview · Storefront catalogue &amp; checkout activate in Gates C–F
+          <p className="text-[#D6E1DB]">
+            Ayurvedic Assistance:{" "}
+            <a
+              href={buildWhatsAppUrl("Hello SASA Ayurveda, I would like assistance choosing a formulation.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#E8D09B] underline-offset-4 hover:underline"
+            >
+              {SITE_CONFIG.contact.phoneDisplay}
+            </a>
           </p>
         </div>
       </div>
 
-      {/* 2. Sticky Responsive Header & Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#E4DCC8] bg-[#FBF9F4]/95 backdrop-blur-sm">
+      {/* Sticky Storefront Header */}
+      <header className="sticky top-0 z-40 border-b border-[#E4DCC8] bg-[#FAF7EF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 lg:px-8">
-          {/* 3. Brand Logo Placement */}
           <div className="shrink-0">
             <BrandLogo />
           </div>
 
           {/* Primary Desktop Navigation */}
           <nav aria-label="Primary" className="hidden xl:block">
-            <ul className="flex items-center gap-0.5">
+            <ul className="flex items-center gap-1">
               {SITE_CONFIG.navigation.map((item) => {
-                const isCurrent = item.href === pathname;
+                const isCurrent =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname === item.href ||
+                      (item.href === "/shop" && pathname.startsWith("/categories/"));
                 return (
                   <li key={item.label} className="shrink-0">
                     <Link
                       href={item.href}
                       aria-current={isCurrent ? "page" : undefined}
-                      className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-[4px] px-2.5 py-2 text-[0.875rem] font-medium transition-colors ${
+                      className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-[4px] px-3 py-2 text-[0.875rem] font-medium transition-colors ${
                         isCurrent
-                          ? "text-[#204A35] underline decoration-[#C4A05D] decoration-2 underline-offset-8"
-                          : "text-[#292D28] hover:bg-[#F4EFDF] hover:text-[#204A35]"
+                          ? "text-[#12372A] underline decoration-[#C6A15B] decoration-2 underline-offset-8"
+                          : "text-[#202820] hover:bg-[#F2ECE0] hover:text-[#12372A]"
                       }`}
                     >
                       {item.label}
@@ -131,9 +118,9 @@ export function StorefrontHeader() {
             </ul>
           </nav>
 
-          {/* Right Controls: Search (Desktop), Account, Wishlist, Cart, Mobile Menu */}
+          {/* Right Action Cluster: Search, Account, Wishlist, Cart, Mobile Menu */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {/* 4. Search Control (Desktop/Laptop) */}
+            {/* Desktop Search */}
             <search className="hidden lg:block">
               <form
                 onSubmit={handleSearchSubmit}
@@ -141,7 +128,7 @@ export function StorefrontHeader() {
                 aria-label="Product catalogue search"
               >
                 <label htmlFor={desktopSearchId} className="visually-hidden">
-                  Search Ayurvedic products
+                  Search Ayurvedic formulations
                 </label>
                 <input
                   id={desktopSearchId}
@@ -149,52 +136,69 @@ export function StorefrontHeader() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search…"
+                  placeholder="Search formulations…"
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="h-10 w-40 xl:w-44 rounded-[6px] border border-[#C8BEA4] bg-white pl-3 pr-9 text-sm text-[#292D28] placeholder:text-[#666E65] focus:border-[#204A35]"
+                  className="h-10 w-44 xl:w-52 rounded-[6px] border border-[#C8BEA4] bg-white pl-3 pr-9 text-sm text-[#202820] placeholder:text-[#5F685F] focus:border-[#12372A]"
                 />
                 <button
                   type="submit"
                   aria-label="Submit search"
-                  className="absolute right-1 inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-[#204A35] hover:bg-[#F4EFDF] cursor-pointer"
+                  className="absolute right-1 inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-[#12372A] hover:bg-[#F2ECE0] cursor-pointer"
                 >
                   <Search className="h-4 w-4" aria-hidden="true" />
                 </button>
               </form>
             </search>
 
-            {/* 5. Account Icon */}
-            <button
-              type="button"
-              onClick={() => setActivePreview("account")}
-              aria-label="Customer account (Gate D preview)"
-              className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[6px] text-[#292D28] hover:bg-[#F4EFDF] hover:text-[#204A35] cursor-pointer"
+            {/* Account Link */}
+            <Link
+              href="/wishlist"
+              aria-label={user ? `Signed in as ${user.name}` : "Sign in"}
+              className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[6px] text-[#202820] hover:bg-[#F2ECE0] hover:text-[#12372A]"
             >
-              <User className="h-5 w-5" aria-hidden="true" />
-            </button>
+              {user ? (
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#12372A] text-xs font-semibold text-[#FAF7EF]">
+                  {user.name.slice(0, 1).toUpperCase()}
+                </span>
+              ) : (
+                <User className="h-5 w-5" aria-hidden="true" />
+              )}
+            </Link>
 
-            {/* 6. Wishlist Icon */}
-            <button
-              type="button"
-              onClick={() => setActivePreview("wishlist")}
-              aria-label="Saved wishlist (Gate C preview)"
-              className="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-[#292D28] hover:bg-[#F4EFDF] hover:text-[#204A35] cursor-pointer"
+            {/* Wishlist Link */}
+            <Link
+              href="/wishlist"
+              aria-label={`Saved wishlist${wishlistCount > 0 ? `, ${wishlistCount} items` : ""}`}
+              className="relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-[#202820] hover:bg-[#F2ECE0] hover:text-[#12372A]"
             >
               <Heart className="h-5 w-5" aria-hidden="true" />
-            </button>
+              {wishlistCount > 0 && (
+                <span
+                  data-testid="header-wishlist-count"
+                  className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#12372A] px-1 text-[10px] font-semibold text-[#FAF7EF]"
+                >
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
 
-            {/* 7. Cart Icon */}
+            {/* Cart Trigger */}
             <button
               type="button"
-              onClick={() => setActivePreview("cart")}
-              aria-label="Shopping cart, 0 items (Gate C preview)"
-              className="relative inline-flex h-10 min-w-10 sm:h-11 sm:min-w-11 items-center justify-center gap-1 rounded-[6px] border border-[#E4DCC8] bg-white px-2 sm:px-2.5 text-[#204A35] hover:bg-[#F4EFDF] cursor-pointer"
+              onClick={() => setCartDrawerOpen(true)}
+              data-testid="header-cart-button"
+              aria-label={`Shopping bag, ${cartItemCount} ${cartItemCount === 1 ? "item" : "items"}`}
+              className="relative inline-flex h-10 min-w-10 sm:h-11 sm:min-w-11 items-center justify-center gap-1.5 rounded-[6px] border border-[#C8BEA4] bg-white px-2.5 text-[#12372A] hover:border-[#12372A] hover:bg-[#F2ECE0] cursor-pointer"
             >
               <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-              <span className="text-xs font-semibold tabular-nums" aria-hidden="true">
-                0
+              <span
+                data-testid="header-cart-count"
+                className="text-xs font-semibold tabular-nums"
+                aria-hidden="true"
+              >
+                {cartItemCount}
               </span>
             </button>
 
@@ -205,7 +209,7 @@ export function StorefrontHeader() {
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
               aria-controls="mobile-nav-drawer"
-              className="inline-flex xl:hidden h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[6px] border border-[#E4DCC8] bg-white text-[#292D28] hover:bg-[#F4EFDF] cursor-pointer"
+              className="inline-flex xl:hidden h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[6px] border border-[#C8BEA4] bg-white text-[#202820] hover:bg-[#F2ECE0] cursor-pointer"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -225,25 +229,24 @@ export function StorefrontHeader() {
           }
         }}
       >
-        <div className="flex h-full w-[min(88vw,22rem)] flex-col bg-[#FBF9F4] text-[#292D28] shadow-[0_16px_36px_rgba(23,56,39,0.3)]">
+        <div className="flex h-full w-[min(88vw,22rem)] flex-col bg-[#FAF7EF] text-[#202820] shadow-[0_20px_44px_rgba(13,41,31,0.34)]">
           <div className="flex items-center justify-between border-b border-[#E4DCC8] bg-white px-4 py-3.5">
             <BrandLogo compact />
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation menu"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-[#292D28] hover:bg-[#F4EFDF] cursor-pointer"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-[#202820] hover:bg-[#F2ECE0] cursor-pointer"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          {/* Mobile Search */}
           <div className="border-b border-[#E4DCC8] px-4 py-3.5">
             <search>
               <form onSubmit={handleSearchSubmit} className="flex gap-2">
                 <label htmlFor={mobileSearchId} className="visually-hidden">
-                  Search Ayurvedic products
+                  Search Ayurvedic formulations
                 </label>
                 <input
                   id={mobileSearchId}
@@ -252,7 +255,7 @@ export function StorefrontHeader() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search formulations…"
-                  className="min-h-11 flex-1 rounded-[6px] border border-[#767C74] bg-white px-3 text-base text-[#292D28]"
+                  className="min-h-11 flex-1 rounded-[6px] border border-[#6F776E] bg-white px-3 text-base text-[#202820]"
                 />
                 <Button type="submit" variant="primary" size="sm" aria-label="Search">
                   <Search className="h-4 w-4" aria-hidden="true" />
@@ -273,49 +276,44 @@ export function StorefrontHeader() {
                       onClick={() => setDrawerOpen(false)}
                       className={`flex min-h-11 items-center justify-between rounded-[6px] px-3 py-2 text-sm font-medium ${
                         isCurrent
-                          ? "bg-[#204A35] text-[#FBF9F4]"
-                          : "text-[#292D28] hover:bg-[#F4EFDF]"
+                          ? "bg-[#12372A] text-[#FAF7EF]"
+                          : "text-[#202820] hover:bg-[#F2ECE0]"
                       }`}
                     >
                       <span>{item.label}</span>
-                      {"pendingGate" in item && item.pendingGate && (
-                        <span
-                          className={`text-[0.6875rem] ${
-                            isCurrent ? "text-[#E6CB8E]" : "text-[#73571E]"
-                          }`}
-                        >
-                          {item.pendingGate}
-                        </span>
-                      )}
                     </Link>
                   </li>
                 );
               })}
             </ul>
 
-            <div className="mt-4 border-t border-[#E4DCC8] pt-4 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  setActivePreview("wishlist");
-                }}
-                className="flex min-h-11 w-full items-center gap-2.5 rounded-[6px] px-3 text-sm font-medium text-[#292D28] hover:bg-[#F4EFDF] cursor-pointer"
+            <div className="mt-4 border-t border-[#E4DCC8] pt-4 space-y-1">
+              <Link
+                href="/cart"
+                onClick={() => setDrawerOpen(false)}
+                className="flex min-h-11 w-full items-center justify-between rounded-[6px] px-3 text-sm font-medium text-[#202820] hover:bg-[#F2ECE0]"
               >
-                <Heart className="h-4 w-4 text-[#204A35]" aria-hidden="true" />
-                <span>Wishlist (Gate C)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  setActivePreview("account");
-                }}
-                className="flex min-h-11 w-full items-center gap-2.5 rounded-[6px] px-3 text-sm font-medium text-[#292D28] hover:bg-[#F4EFDF] cursor-pointer"
+                <span className="inline-flex items-center gap-2.5">
+                  <ShoppingBag className="h-4 w-4 text-[#12372A]" aria-hidden="true" />
+                  Shopping Bag
+                </span>
+                <span className="text-xs font-semibold text-[#12372A]">{cartItemCount}</span>
+              </Link>
+              <Link
+                href="/wishlist"
+                onClick={() => setDrawerOpen(false)}
+                className="flex min-h-11 w-full items-center justify-between rounded-[6px] px-3 text-sm font-medium text-[#202820] hover:bg-[#F2ECE0]"
               >
-                <User className="h-4 w-4 text-[#204A35]" aria-hidden="true" />
-                <span>My Account (Gate D)</span>
-              </button>
+                <span className="inline-flex items-center gap-2.5">
+                  <Heart className="h-4 w-4 text-[#12372A]" aria-hidden="true" />
+                  Saved Wishlist
+                </span>
+                {wishlistCount > 0 && (
+                  <span className="text-xs font-semibold text-[#12372A]">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
             </div>
           </nav>
 
@@ -333,33 +331,6 @@ export function StorefrontHeader() {
           </div>
         </div>
       </dialog>
-
-      {/* Transparent Gate-Status Preview Dialog for Pending Interactive Controls */}
-      <AccessibleDialog
-        open={activePreview !== null}
-        onClose={() => setActivePreview(null)}
-        title={activePreview ? PREVIEW_COPY[activePreview].title : ""}
-      >
-        {activePreview && (
-          <div className="space-y-4">
-            <Badge tone="gold">{PREVIEW_COPY[activePreview].gate}</Badge>
-            {activePreview === "search" && searchQuery.trim() && (
-              <p className="text-sm text-[#292D28]">
-                Search term entered:{" "}
-                <strong className="font-semibold">&ldquo;{searchQuery.trim()}&rdquo;</strong>
-              </p>
-            )}
-            <p className="text-sm leading-relaxed text-[#525951]">
-              {PREVIEW_COPY[activePreview].body}
-            </p>
-            <div className="flex flex-wrap justify-end gap-2 pt-2">
-              <Button variant="primary" size="sm" onClick={() => setActivePreview(null)}>
-                Continue Preview
-              </Button>
-            </div>
-          </div>
-        )}
-      </AccessibleDialog>
     </>
   );
 }

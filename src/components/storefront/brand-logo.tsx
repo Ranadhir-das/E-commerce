@@ -28,25 +28,25 @@ export function BrandLogo({
           width="38"
           height="38"
           rx="6"
-          fill={inverted ? "#204A35" : "#F4EFDF"}
-          stroke="#C4A05D"
+          fill={inverted ? "#12372A" : "#F2ECE0"}
+          stroke="#C6A15B"
           strokeWidth="1.25"
         />
         <path
           d="M20 30C20 22 25 15 31 12C29.5 19 26 25.5 20 30Z"
-          fill={inverted ? "#83965F" : "#204A35"}
+          fill={inverted ? "#6B8E67" : "#12372A"}
         />
         <path
           d="M20 30C20 22 15 15 9 12C10.5 19 14 25.5 20 30Z"
-          fill={inverted ? "#C4A05D" : "#5F7441"}
+          fill={inverted ? "#C6A15B" : "#426B45"}
         />
-        <circle cx="20" cy="11.5" r="2.25" fill="#C4A05D" />
+        <circle cx="20" cy="11.5" r="2.25" fill="#C6A15B" />
       </svg>
 
       <span className="flex flex-col leading-none">
         <span
           className={`font-serif text-base sm:text-xl font-semibold tracking-[-0.015em] whitespace-nowrap ${
-            inverted ? "text-[#FBF9F4]" : "text-[#204A35]"
+            inverted ? "text-[#FAF7EF]" : "text-[#12372A]"
           }`}
         >
           SASA Ayurveda
@@ -54,7 +54,7 @@ export function BrandLogo({
         {!compact && (
           <span
             className={`mt-1 hidden min-[400px]:block text-[0.625rem] font-medium uppercase tracking-[0.16em] whitespace-nowrap ${
-              inverted ? "text-[#D2DCD6]" : "text-[#73571E]"
+              inverted ? "text-[#D6E1DB]" : "text-[#73571E]"
             }`}
           >
             Ayurvedic Wellness

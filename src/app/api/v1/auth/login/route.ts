@@ -1,6 +1,9 @@
 import { verifyTrustedOrigin } from "@/server/auth/csrf";
 import { buildSessionCookieOptions } from "@/server/auth/cookies";
+import { extractAnonymousCartToken } from "@/server/auth/cart-cookie";
 import { defaultSessionService } from "@/server/auth/session-service";
+import { defaultCartService } from "@/server/services/cart.service";
+import { clearAnonymousCartCookie } from "@/server/services/request-context";
 import { apiError, apiOk, handleApiError } from "@/server/services/http";
 import { loginInputSchema } from "@/server/validation/auth";
 import { isDatabaseConfigured } from "@/server/db/prisma";
@@ -44,7 +47,20 @@ export async function POST(request: Request) {
       userAgent,
     });
 
-    const response = apiOk({ user: result.user });
+    const rawAnonCartToken = extractAnonymousCartToken(
+      request.headers.get("cookie"),
+    );
+    const cartMerge = rawAnonCartToken
+      ? await defaultCartService.mergeAnonymousCartIntoUserCart(
+          result.user.id,
+          rawAnonCartToken,
+        )
+      : null;
+
+    const response = apiOk({
+      user: result.user,
+      cartMerge: cartMerge?.mergeSummary ?? null,
+    });
     const cookie = buildSessionCookieOptions(result.session.expiresAt);
     response.cookies.set(cookie.name, result.rawToken, {
       httpOnly: cookie.httpOnly,
@@ -53,6 +69,9 @@ export async function POST(request: Request) {
       path: cookie.path,
       expires: cookie.expires,
     });
+    if (rawAnonCartToken) {
+      clearAnonymousCartCookie(response);
+    }
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch (error) {

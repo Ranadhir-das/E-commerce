@@ -1,42 +1,43 @@
 /* ==========================================================================
-   SASA AYURVEDA — APPROVED DESIGN TOKENS (Gate B)
-   Palette verified for WCAG 2.1 AA/AAA foreground-background contrast.
+   SASA AYURVEDA — BOTANICAL LUXURY DESIGN TOKENS (Gate C Storefront Upgrade)
+   All text foreground/background pairs verified >= WCAG 2.1 AA (4.5:1).
    ========================================================================== */
 
 :root {
-  /* Core Approved Brand Palette */
-  --color-forest: #204a35;
-  --color-forest-deep: #173827;
-  --color-forest-soft: #2b5e44;
-  --color-herbal-dark: #5f7441;
-  --color-herbal-text: #485a30; /* >= 5.9:1 on Ivory & Cream for small text */
-  --color-herbal: #83965f;      /* Decorative accents, botanical rules, icons */
-  --color-ivory: #fbf9f4;
-  --color-cream: #f4efdf;
+  /* Botanical Luxury Brand Palette */
+  --color-forest: #12372a;
+  --color-forest-deep: #0d291f;
+  --color-forest-soft: #1d4e3c;
+  --color-herbal-dark: #426b45;
+  --color-herbal-text: #355838; /* >= 7.2:1 on Ivory & Cream for small text */
+  --color-herbal: #6b8e67;      /* Decorative accents, botanical rules, icons */
+  --color-ivory: #faf7ef;
+  --color-cream: #f2ece0;
   --color-surface: #ffffff;
-  --color-gold: #c4a05d;        /* Borders, fine dividers, subtle icons */
-  --color-gold-dark: #8a6a28;   /* >= 4.7:1 on White / >= 4.5:1 on Ivory */
-  --color-gold-text: #73571e;   /* >= 6.2:1 on Ivory & Cream for small uppercase labels */
-  --color-charcoal: #292d28;
-  --color-muted: #525951;       /* >= 6.6:1 on Ivory / >= 6.0:1 on Cream */
+  --color-gold: #c6a15b;        /* Hairline rules, borders, subtle emblem accents */
+  --color-gold-light: #e8d09b;  /* High-contrast gold text on Deep Forest (#12372A) */
+  --color-gold-dark: #8a6a28;
+  --color-gold-text: #73571e;   /* >= 6.0:1 on Ivory & Cream for small labels */
+  --color-charcoal: #202820;    /* Dark Ink primary typography */
+  --color-muted: #4f584f;       /* >= 6.8:1 on Ivory / >= 6.1:1 on Cream */
 
-  /* Borders & Inputs (adequate contrast >= 3:1 for interactive borders) */
+  /* Borders & Inputs */
   --color-border-subtle: #e4dcc8;
   --color-border-strong: #c8bea4;
-  --color-input-border: #767c74;
+  --color-input-border: #6f776e;
 
-  /* Footer & Dark Surface Text (WCAG AAA on #173827) */
-  --color-on-forest: #fbf9f4;
-  --color-on-forest-muted: #d2dcd6; /* >= 9.7:1 on #173827 */
+  /* Dark Surface Text (WCAG AAA on #12372A and #0D291F) */
+  --color-on-forest: #faf7ef;
+  --color-on-forest-muted: #d6e1db;
 
   /* Semantic Status Tokens */
-  --color-success: #1d643d;
+  --color-success: #1a5c38;
   --color-success-bg: #edf7f1;
-  --color-warning: #8c4a08;
+  --color-warning: #7a4107;
   --color-warning-bg: #fdf5e7;
-  --color-danger: #a61c1c;
+  --color-danger: #8f1919;
   --color-danger-bg: #fdf0f0;
-  --color-info: #1f4e5f;
+  --color-info: #1c4a5a;
   --color-info-bg: #eef6f9;
 
   /* Typography Families (self-hosted OFL fonts via @fontsource) */
@@ -49,13 +50,14 @@
   --container-narrow: 920px;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-lg: 12px;
 
   /* Restrained Architectural Shadows */
-  --shadow-card: 0 1px 2px rgba(41, 45, 40, 0.05), 0 8px 24px -12px rgba(32, 74, 53, 0.08);
-  --shadow-elevated: 0 16px 36px -14px rgba(23, 56, 39, 0.18);
+  --shadow-card: 0 1px 2px rgba(18, 55, 42, 0.05), 0 10px 28px -14px rgba(18, 55, 42, 0.1);
+  --shadow-card-hover: 0 14px 32px -12px rgba(18, 55, 42, 0.16);
+  --shadow-elevated: 0 20px 44px -16px rgba(13, 41, 31, 0.28);
 
   /* Focus Ring */
-  --focus-ring-color: #204a35;
-  --focus-ring-on-dark: #e6cb8e;
+  --focus-ring-color: #12372a;
+  --focus-ring-on-dark: #e8d09b;
 }

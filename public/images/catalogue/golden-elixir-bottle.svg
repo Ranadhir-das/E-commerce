@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Classical Ayurvedic tonic bottle">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F3E8"/>
+      <stop offset="100%" stop-color="#E6DEC9"/>
+    </linearGradient>
+    <linearGradient id="tonic" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0E2C22"/>
+      <stop offset="35%" stop-color="#1A4736"/>
+      <stop offset="75%" stop-color="#12372A"/>
+      <stop offset="100%" stop-color="#091D16"/>
+    </linearGradient>
+    <linearGradient id="gold4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9A7434"/>
+      <stop offset="50%" stop-color="#E4C886"/>
+      <stop offset="100%" stop-color="#8C672A"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg4)"/>
+  <circle cx="400" cy="400" r="250" fill="none" stroke="#12372A" stroke-opacity="0.1" stroke-width="1"/>
+  <ellipse cx="400" cy="656" rx="150" ry="22" fill="#12372A" fill-opacity="0.18"/>
+  <rect x="358" y="138" width="84" height="44" rx="6" fill="url(#gold4)"/>
+  <rect x="368" y="182" width="64" height="58" fill="#12372A"/>
+  <path d="M368 240 C368 268 304 294 304 344 L304 612 C304 630 318 644 336 644 L464 644 C482 644 496 630 496 612 L496 344 C496 294 432 268 432 240 Z" fill="url(#tonic)"/>
+  <rect x="326" y="346" width="14" height="266" rx="7" fill="#FAF7EF" fill-opacity="0.13"/>
+  <rect x="320" y="372" width="160" height="214" rx="4" fill="#FAF7EF"/>
+  <rect x="328" y="380" width="144" height="198" rx="2" fill="none" stroke="#C6A15B" stroke-width="1.2"/>
+  <path d="M378 416 Q400 392 422 416 Q400 440 378 416 Z" fill="none" stroke="#426B45" stroke-width="1.8"/>
+  <circle cx="400" cy="416" r="5" fill="#C6A15B"/>
+  <text x="400" y="468" text-anchor="middle" font-family="Georgia, serif" font-size="22" letter-spacing="3" fill="#12372A">SASA</text>
+  <text x="400" y="490" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" letter-spacing="4" fill="#426B45">AYURVEDA</text>
+  <line x1="356" y1="512" x2="444" y2="512" stroke="#C6A15B" stroke-width="1"/>
+  <text x="400" y="538" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" letter-spacing="2" fill="#73571E">CLASSICAL ELIXIR</text>
+</svg>
