@@ -1,4 +1,5 @@
 import "server-only";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { getPrismaClient } from "@/server/db/prisma";
 import type { AuthUserRecord, SessionRecord, UserRole } from "@/types/auth";
 
@@ -37,20 +38,30 @@ export interface AuthRepository {
 }
 
 export class PrismaAuthRepository implements AuthRepository {
+  private readonly injectedClient?: PrismaClient;
+
+  constructor(prismaClient?: PrismaClient) {
+    this.injectedClient = prismaClient;
+  }
+
+  private db(): PrismaClient {
+    return this.injectedClient ?? getPrismaClient();
+  }
+
   async findUserByEmail(email: string): Promise<AuthUserRecord | null> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     return prisma.user.findUnique({
       where: { email: email.trim().toLowerCase() },
     });
   }
 
   async findUserById(id: string): Promise<AuthUserRecord | null> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     return prisma.user.findUnique({ where: { id } });
   }
 
   async createUser(input: CreateUserInput): Promise<AuthUserRecord> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     return prisma.user.create({
       data: {
         name: input.name.trim(),
@@ -63,7 +74,7 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async updateLastLogin(userId: string, at: Date): Promise<void> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     await prisma.user.update({
       where: { id: userId },
       data: { lastLoginAt: at },
@@ -71,7 +82,7 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async createSession(input: CreateSessionInput): Promise<SessionRecord> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     return prisma.session.create({
       data: {
         userId: input.userId,
@@ -86,7 +97,7 @@ export class PrismaAuthRepository implements AuthRepository {
   async findSessionWithUserByTokenHash(
     tokenHash: string,
   ): Promise<{ session: SessionRecord; user: AuthUserRecord } | null> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     const record = await prisma.session.findUnique({
       where: { tokenHash },
       include: { user: true },
@@ -99,7 +110,7 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async revokeSessionById(sessionId: string, revokedAt: Date): Promise<boolean> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     const updated = await prisma.session.updateMany({
       where: { id: sessionId, revokedAt: null },
       data: { revokedAt },
@@ -108,7 +119,7 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async revokeAllUserSessions(userId: string, revokedAt: Date): Promise<number> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     const updated = await prisma.session.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt },
@@ -121,7 +132,7 @@ export class PrismaAuthRepository implements AuthRepository {
     nextSession: CreateSessionInput,
     revokedAt: Date,
   ): Promise<SessionRecord> {
-    const prisma = getPrismaClient();
+    const prisma = this.db();
     return prisma.$transaction(async (tx) => {
       await tx.session.updateMany({
         where: { id: previousSessionId, revokedAt: null },

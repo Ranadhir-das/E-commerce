@@ -1,6 +1,7 @@
-# Dependencies & project-isolated runtime
+# Dependencies & project-isolated runtime / local database cluster
 /node_modules
 /.runtime
+/.local
 /.pnp
 .pnp.*
 

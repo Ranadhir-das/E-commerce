@@ -12,6 +12,7 @@ export const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   DIRECT_DATABASE_URL: z.string().min(1).optional(),
   TEST_DATABASE_URL: z.string().min(1).optional(),
+  TEST_DIRECT_DATABASE_URL: z.string().min(1).optional(),
   SESSION_COOKIE_NAME: z
     .string()
     .regex(/^[a-zA-Z0-9_-]{3,64}$/, "Invalid session cookie name")
