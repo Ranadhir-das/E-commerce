@@ -1,10 +1,11 @@
-// SASA Ayurveda — Gate B, Gate C & Gate D Database Schema
+// SASA Ayurveda — Gate B, Gate C, Gate D & Gate E Database Schema
 // Full 30-table logical model is maintained in docs/project/DATABASE_SCHEMA.md.
 // Gate B: users, sessions, password_reset_tokens, audit_logs, store_settings
 // Gate C: categories, products, product_images, product_variants, coupons, carts, cart_items, wishlists
 // Gate D: addresses, cms_pages, blog_posts, faqs, testimonials, banners, enquiries
-// Subsequent domain tables (orders, payments, stock_reservations, reviews) will be added
-// via controlled additive migrations in Gates E–F.
+// Gate E: inventory_movements, media_assets (+ additive compliance/banner/social columns)
+// Subsequent commerce tables (orders, order_items, payments, payment_events, stock_reservations,
+// order_status_history, coupon_redemptions, order_requests, reviews) arrive in Gate F.
 
 generator client {
   provider = "prisma-client"
@@ -68,6 +69,17 @@ enum EnquiryStatus {
   CLOSED
 }
 
+enum InventoryMovementType {
+  OPENING_STOCK
+  ADMIN_ADJUSTMENT
+  CSV_IMPORT
+  RESERVE
+  RELEASE_EXPIRED
+  RELEASE_CANCELLED
+  COMMIT_SALE
+  RETURN_RESTOCK
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   name            String     @db.VarChar(120)
@@ -88,6 +100,9 @@ model User {
   wishlists           Wishlist[]
   addresses           Address[]
   updatedCmsPages     CmsPage[]            @relation("CmsPageUpdater")
+  inventoryMovements  InventoryMovement[]  @relation("InventoryActor")
+  uploadedMediaAssets MediaAsset[]         @relation("MediaUploader")
+  reviewedProducts    Product[]            @relation("ProductComplianceReviewer")
 
   @@index([mobile])
   @@index([role, status])
@@ -164,6 +179,8 @@ model StoreSetting {
   contactEmail               String   @default("sasaayurved@gmail.com") @map("contact_email") @db.VarChar(255)
   contactAddress             String   @default("Main Road NH 44, In Front of Krishna Hotel, Kareli, Dist - Narsinghpur, M.P. 487221") @map("contact_address") @db.Text
   businessHours              String?  @map("business_hours") @db.VarChar(200)
+  instagramUrl               String?  @map("instagram_url") @db.VarChar(255)
+  facebookUrl                String?  @map("facebook_url") @db.VarChar(255)
   displayTimezone            String   @default("Asia/Kolkata") @map("display_timezone") @db.VarChar(64)
   smtpFromName               String?  @map("smtp_from_name") @db.VarChar(120)
   smtpFromEmail              String?  @map("smtp_from_email") @db.VarChar(255)
@@ -223,18 +240,22 @@ model Product {
   isFeatured          Boolean       @default(false) @map("is_featured")
   isBestseller        Boolean       @default(false) @map("is_bestseller")
   isSyntheticDemo     Boolean       @default(false) @map("is_synthetic_demo")
-  status              ProductStatus @default(DRAFT)
-  metaTitle           String?       @map("meta_title") @db.VarChar(160)
-  metaDescription     String?       @map("meta_description") @db.VarChar(320)
-  deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz(6)
-  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  status                  ProductStatus @default(DRAFT)
+  complianceReviewedAt    DateTime?     @map("compliance_reviewed_at") @db.Timestamptz(6)
+  complianceReviewedById  String?       @map("compliance_reviewed_by_id") @db.Uuid
+  internalComplianceNotes String?       @map("internal_compliance_notes") @db.Text
+  metaTitle               String?       @map("meta_title") @db.VarChar(160)
+  metaDescription         String?       @map("meta_description") @db.VarChar(320)
+  deletedAt               DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  images    ProductImage[]
-  variants  ProductVariant[]
-  wishlists Wishlist[]
-  faqs      Faq[]
+  category             Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  complianceReviewedBy User?            @relation("ProductComplianceReviewer", fields: [complianceReviewedById], references: [id], onDelete: SetNull)
+  images               ProductImage[]
+  variants             ProductVariant[]
+  wishlists            Wishlist[]
+  faqs                 Faq[]
 
   @@index([categoryId, status])
   @@index([status, isFeatured])
@@ -279,9 +300,10 @@ model ProductVariant {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  product            Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  product            Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
   cartItems          CartItem[]
-  preferredWishlists Wishlist[] @relation("WishlistPreferredVariant")
+  preferredWishlists Wishlist[]          @relation("WishlistPreferredVariant")
+  inventoryMovements InventoryMovement[]
 
   @@index([productId, isActive, sortOrder])
   @@index([stockOnHand, stockReserved])
@@ -488,6 +510,7 @@ model Banner {
   ctaUrl          String?         @map("cta_url") @db.VarChar(255)
   imageUrl        String?         @map("image_url") @db.Text
   mobileImageUrl  String?         @map("mobile_image_url") @db.Text
+  altText         String?         @map("alt_text") @db.VarChar(255)
   status          ContentStatus   @default(DRAFT)
   isSyntheticDemo Boolean         @default(false) @map("is_synthetic_demo")
   sortOrder       Int             @default(0) @map("sort_order")
@@ -520,4 +543,49 @@ model Enquiry {
 
   @@index([enquiryType, status, createdAt(sort: Desc)])
   @@map("enquiries")
+}
+
+// ============================================================================
+// GATE E — INVENTORY MOVEMENT LEDGER & PERSISTENT MEDIA ASSETS
+// ============================================================================
+
+model InventoryMovement {
+  id            String                @id @default(uuid()) @db.Uuid
+  variantId     String                @map("variant_id") @db.Uuid
+  orderId       String?               @map("order_id") @db.Uuid
+  actorUserId   String?               @map("actor_user_id") @db.Uuid
+  movementType  InventoryMovementType @map("movement_type")
+  quantityDelta Int                   @map("quantity_delta")
+  stockBefore   Int                   @map("stock_before")
+  stockAfter    Int                   @map("stock_after")
+  reason        String                @db.VarChar(255)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  actor   User?          @relation("InventoryActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt(sort: Desc)])
+  @@index([orderId])
+  @@index([createdAt(sort: Desc)])
+  @@map("inventory_movements")
+}
+
+model MediaAsset {
+  id               String   @id @default(uuid()) @db.Uuid
+  storageKey       String   @unique @map("storage_key") @db.VarChar(255)
+  publicUrl        String   @unique @map("public_url") @db.VarChar(512)
+  originalFilename String?  @map("original_filename") @db.VarChar(255)
+  mimeType         String   @map("mime_type") @db.VarChar(64)
+  byteSize         Int      @map("byte_size")
+  width            Int
+  height           Int
+  altText          String?  @map("alt_text") @db.VarChar(255)
+  uploadedById     String?  @map("uploaded_by_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  uploadedBy User? @relation("MediaUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([uploadedById])
+  @@map("media_assets")
 }

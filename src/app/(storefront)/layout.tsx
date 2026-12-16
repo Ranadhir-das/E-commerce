@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getServerEnv } from "@/config/env";
 import { isDatabaseConfigured } from "@/server/db/prisma";
 import { defaultSessionService } from "@/server/auth/session-service";
+import { defaultStoreSettingsService } from "@/server/services/store-settings.service";
 import { StorefrontProvider } from "@/components/storefront/storefront-provider";
 import { StorefrontHeader } from "@/components/storefront/storefront-header";
 import { StorefrontFooter } from "@/components/storefront/storefront-footer";
@@ -34,7 +35,10 @@ export default async function StorefrontLayout({
 }: {
   children: ReactNode;
 }) {
-  const initialUser = await resolveInitialUser();
+  const [initialUser, storeSettings] = await Promise.all([
+    resolveInitialUser(),
+    defaultStoreSettingsService.getPublicStoreSettings(),
+  ]);
 
   return (
     <StorefrontProvider initialUser={initialUser}>
@@ -46,9 +50,19 @@ export default async function StorefrontLayout({
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
-        <StorefrontFooter />
+        <StorefrontFooter
+          contactPhone={storeSettings.contactPhone}
+          phoneHref={storeSettings.phoneHref}
+          whatsappBaseUrl={storeSettings.whatsappBaseUrl}
+          contactEmail={storeSettings.contactEmail}
+          contactAddress={storeSettings.contactAddress}
+          businessHours={storeSettings.businessHours}
+          instagramUrl={storeSettings.instagramUrl}
+          facebookUrl={storeSettings.facebookUrl}
+          legalEntityName={storeSettings.legalEntityName}
+        />
         <CartDrawer />
-        <WhatsAppFloatingButton />
+        <WhatsAppFloatingButton whatsappBaseUrl={storeSettings.whatsappBaseUrl} />
       </div>
     </StorefrontProvider>
   );

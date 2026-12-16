@@ -44,6 +44,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   images: {
     formats: ["image/avif", "image/webp"],
+    localPatterns: [
+      { pathname: "/images/**" },
+      { pathname: "/api/v1/media/**" },
+    ],
   },
   async headers() {
     return [

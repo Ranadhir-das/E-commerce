@@ -221,14 +221,16 @@
   border-bottom: 0;
 }
 
-@container (max-width: 560px) {
+@container (max-width: 500px) {
   .sasa-table,
+  .sasa-table caption,
   .sasa-table thead,
   .sasa-table tbody,
   .sasa-table tr,
   .sasa-table th,
   .sasa-table td {
     display: block;
+    width: 100%;
   }
 
   .sasa-table thead {

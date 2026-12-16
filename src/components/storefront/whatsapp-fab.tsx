@@ -9,15 +9,23 @@ import { buildWhatsAppUrl } from "@/config/site";
  * Hidden automatically on cart and checkout routes so it NEVER overlaps
  * right-column order summary or checkout action controls.
  */
-export function WhatsAppFloatingButton() {
+export function WhatsAppFloatingButton({
+  whatsappBaseUrl,
+}: {
+  whatsappBaseUrl?: string;
+} = {}) {
   const pathname = usePathname();
   if (pathname === "/cart" || pathname.startsWith("/checkout")) {
     return null;
   }
 
+  const href = whatsappBaseUrl
+    ? `${whatsappBaseUrl}?text=${encodeURIComponent("Hello SASA Ayurveda, I would like guidance on your products.")}`
+    : buildWhatsAppUrl("Hello SASA Ayurveda, I would like guidance on your products.");
+
   return (
     <a
-      href={buildWhatsAppUrl("Hello SASA Ayurveda, I would like guidance on your products.")}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with SASA Ayurveda on WhatsApp"

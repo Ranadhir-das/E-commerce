@@ -5,7 +5,7 @@ import { EnquiryForm } from "@/components/enquiries/enquiry-form";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ButtonLink } from "@/components/ui/button";
 import { PageContainer, SectionBand } from "@/components/ui/container";
-import { buildWhatsAppUrl, SITE_CONFIG } from "@/config/site";
+import { defaultStoreSettingsService } from "@/server/services/store-settings.service";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,12 @@ export const metadata: Metadata = {
     "Reach SASA Ayurveda in Kareli, Madhya Pradesh by phone, email, WhatsApp, or our online contact enquiry form.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await defaultStoreSettingsService.getPublicStoreSettings();
+  const whatsappUrl = `${settings.whatsappBaseUrl}?text=${encodeURIComponent(
+    `Hello ${settings.storeName}, I would like to speak with your support team.`,
+  )}`;
+
   return (
     <div>
       <section className="border-b border-[#C6A15B]/35 bg-[#12372A] py-10 text-[#FAF7EF] sm:py-14">
@@ -64,10 +69,10 @@ export default function ContactPage() {
                         Phone &amp; WhatsApp
                       </p>
                       <a
-                        href={SITE_CONFIG.contact.phoneHref}
+                        href={settings.phoneHref}
                         className="mt-0.5 block font-medium text-[#202820] hover:text-[#12372A] hover:underline"
                       >
-                        {SITE_CONFIG.contact.phoneDisplay}
+                        {settings.contactPhone}
                       </a>
                     </div>
                   </div>
@@ -81,10 +86,10 @@ export default function ContactPage() {
                         Email
                       </p>
                       <a
-                        href={`mailto:${SITE_CONFIG.contact.email}`}
+                        href={`mailto:${settings.contactEmail}`}
                         className="mt-0.5 block break-all font-medium text-[#202820] hover:text-[#12372A] hover:underline"
                       >
-                        {SITE_CONFIG.contact.email}
+                        {settings.contactEmail}
                       </a>
                     </div>
                   </div>
@@ -98,15 +103,20 @@ export default function ContactPage() {
                         Office Address
                       </p>
                       <p className="mt-0.5 leading-relaxed text-[#4F584F]">
-                        {SITE_CONFIG.contact.address}
+                        {settings.contactAddress}
                       </p>
+                      {settings.businessHours ? (
+                        <p className="mt-1.5 text-xs font-medium text-[#5E5238]">
+                          Business Hours: {settings.businessHours}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 </address>
 
                 <div className="pt-2">
                   <ButtonLink
-                    href={buildWhatsAppUrl("Hello SASA Ayurveda, I would like to speak with your support team.")}
+                    href={whatsappUrl}
                     external
                     variant="gold"
                     size="md"

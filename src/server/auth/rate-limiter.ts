@@ -104,3 +104,8 @@ export const defaultEnquiryRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: 6,
   windowMs: 15 * 60 * 1000, // 6 enquiry submissions per 15 minutes per IP
 });
+
+export const defaultAdminUploadRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 30,
+  windowMs: 10 * 60 * 1000, // 30 admin media uploads per 10 minutes per admin
+});
