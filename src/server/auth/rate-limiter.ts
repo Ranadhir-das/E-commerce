@@ -11,6 +11,12 @@ export interface RateLimiter {
   reset(key: string): void;
 }
 
+/**
+ * Process-local sliding-window rate limiter (ADR-015 / ADR-021).
+ * Note: Suitable for single-instance modular monolith deployment; when horizontally
+ * scaled or placed behind a reverse proxy in production, complement with edge/Nginx
+ * limit_req_zone rules and TRUST_PROXY_HEADERS="true" (documented in ARCHITECTURE.md).
+ */
 export class SlidingWindowRateLimiter implements RateLimiter {
   private readonly maxRequests: number;
   private readonly windowMs: number;
@@ -76,5 +82,25 @@ export class SlidingWindowRateLimiter implements RateLimiter {
 
 export const defaultLoginRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: 5,
-  windowMs: 15 * 60 * 1000, // 5 attempts per 15 minutes per key
+  windowMs: 15 * 60 * 1000, // 5 attempts per 15 minutes per email+IP key
+});
+
+export const defaultRegisterRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 10,
+  windowMs: 15 * 60 * 1000, // 10 registrations per 15 minutes per IP
+});
+
+export const defaultForgotPasswordRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 5,
+  windowMs: 15 * 60 * 1000, // 5 requests per 15 minutes per email or IP
+});
+
+export const defaultResetPasswordRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 10,
+  windowMs: 15 * 60 * 1000, // 10 attempts per 15 minutes per IP
+});
+
+export const defaultEnquiryRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 6,
+  windowMs: 15 * 60 * 1000, // 6 enquiry submissions per 15 minutes per IP
 });

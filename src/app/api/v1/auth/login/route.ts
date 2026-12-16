@@ -3,6 +3,7 @@ import { buildSessionCookieOptions } from "@/server/auth/cookies";
 import { extractAnonymousCartToken } from "@/server/auth/cart-cookie";
 import { defaultSessionService } from "@/server/auth/session-service";
 import { defaultCartService } from "@/server/services/cart.service";
+import { resolveClientIp } from "@/server/services/client-ip";
 import { clearAnonymousCartCookie } from "@/server/services/request-context";
 import { apiError, apiOk, handleApiError } from "@/server/services/http";
 import { loginInputSchema } from "@/server/validation/auth";
@@ -38,8 +39,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const forwarded = request.headers.get("x-forwarded-for");
-    const ipAddress = forwarded?.split(",")[0]?.trim() ?? null;
+    const ipAddress = resolveClientIp(request);
     const userAgent = request.headers.get("user-agent");
 
     const result = await defaultSessionService.loginWithPassword(input, {

@@ -1,14 +1,30 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const SCREENSHOT_DIR = path.resolve(
   process.cwd(),
   "docs/project/design-previews/gate-c",
 );
+const CAPTURE_GATE_C = process.env.CAPTURE_GATE_C_PREVIEWS === "1";
+
+async function maybeCaptureGateC(
+  page: Page,
+  filename: string,
+  fullPage: boolean,
+) {
+  if (!CAPTURE_GATE_C) return;
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, filename),
+    fullPage,
+    caret: "initial",
+  });
+}
 
 test.beforeAll(() => {
-  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  if (CAPTURE_GATE_C) {
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  }
 });
 
 test("Gate C — Database-driven Homepage, Shop, Category, Filters, Pagination & Screenshots", async ({
@@ -25,20 +41,12 @@ test("Gate C — Database-driven Homepage, Shop, Category, Filters, Pagination &
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "load" });
   await expect(page.getByTestId("product-card").first()).toBeVisible();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "01-homepage-desktop.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "01-homepage-desktop.png", true);
 
   // 2. Shop page (Desktop 1440px) + Pagination + Sorting + Search
   await page.goto("/shop", { waitUntil: "load" });
   await expect(page.getByTestId("catalogue-count")).toContainText("Showing 1–9 of 12");
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "02-shop-desktop.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "02-shop-desktop.png", true);
 
   // Pagination page 2
   await page.goto("/shop?page=2", { waitUntil: "load" });
@@ -55,11 +63,7 @@ test("Gate C — Database-driven Homepage, Shop, Category, Filters, Pagination &
   await page.goto("/categories/digestive-care", { waitUntil: "load" });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Digestive Care");
   await expect(page.getByTestId("product-card")).toHaveCount(3);
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "03-category-desktop.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "03-category-desktop.png", true);
 
   // 4. Unpublished & unknown product slugs return true HTTP 404
   const draftRes = await page.request.get("/products/sample-unpublished-draft-item");
@@ -93,21 +97,13 @@ test("Gate C — Product Detail, Variant Switching, Out-of-Stock, Cart Persisten
   // 1. Empty cart screenshot first
   await page.goto("/cart", { waitUntil: "load" });
   await expect(page.getByTestId("empty-cart-state")).toBeVisible();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "07-empty-cart-desktop.png"),
-    fullPage: false,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "07-empty-cart-desktop.png", false);
 
   // 2. Out-of-stock product detail page
   await page.goto("/products/sample-seasonal-reserve-blend", { waitUntil: "load" });
   await expect(page.getByTestId("pdp-stock-status")).toContainText("Out of Stock");
   await expect(page.getByTestId("pdp-add-to-cart")).toBeDisabled();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "08-out-of-stock-product-desktop.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "08-out-of-stock-product-desktop.png", true);
 
   // 3. Multi-variant PDP + variant switching + Add to Bag
   await page.goto("/products/sample-ashwagandha-root-capsules", {
@@ -115,11 +111,7 @@ test("Gate C — Product Detail, Variant Switching, Out-of-Stock, Cart Persisten
   });
   await expect(page.getByTestId("pdp-selling-price")).toContainText("₹549");
   await expect(page.getByTestId("pdp-sku")).toContainText("DEMO-ASHW-60C");
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "04-product-detail-desktop.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "04-product-detail-desktop.png", true);
 
   // Switch to out-of-stock 120-caps variant -> button disables cleanly
   await page.getByTestId("variant-option-DEMO-ASHW-120C").click();
@@ -132,11 +124,7 @@ test("Gate C — Product Detail, Variant Switching, Out-of-Stock, Cart Persisten
   await expect(page.getByTestId("pdp-selling-price")).toContainText("₹989");
   await expect(page.getByTestId("pdp-sku")).toContainText("DEMO-ASHW-DUO");
   await expect(page.getByTestId("pdp-add-to-cart")).toBeEnabled();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "05-product-variant-selected-desktop.png"),
-    fullPage: false,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "05-product-variant-selected-desktop.png", false);
 
   // Add Twin Routine Combo to bag
   await page.getByTestId("pdp-add-to-cart").click();
@@ -160,20 +148,12 @@ test("Gate C — Product Detail, Variant Switching, Out-of-Stock, Cart Persisten
   await page.fill("#cart-coupon-input", "WELCOME10");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByTestId("cart-coupon-discount")).toContainText("₹98.90");
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "06-shopping-cart-desktop.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "06-shopping-cart-desktop.png", true);
 
   // 4. Wishlist unauthenticated sign-in gate screenshot
   await page.goto("/wishlist", { waitUntil: "load" });
   await expect(page.getByTestId("wishlist-auth-required")).toBeVisible();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "09-wishlist-desktop.png"),
-    fullPage: false,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "09-wishlist-desktop.png", false);
 
   expect(consoleErrors).toEqual([]);
 });
@@ -194,20 +174,12 @@ test("Gate C — Mobile 390px Layouts, Navigation Drawer & Mobile Filter Drawer 
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
   );
   expect(homeOverflow).toBe(true);
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "10-homepage-mobile-390px.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "10-homepage-mobile-390px.png", true);
 
   // Mobile Navigation Drawer
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   await expect(page.locator("#mobile-nav-drawer[open]")).toBeVisible();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "11-mobile-nav-390px.png"),
-    fullPage: false,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "11-mobile-nav-390px.png", false);
   await page.keyboard.press("Escape");
 
   // Mobile Shop + Mobile Filter Drawer
@@ -216,19 +188,11 @@ test("Gate C — Mobile 390px Layouts, Navigation Drawer & Mobile Filter Drawer 
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
   );
   expect(shopOverflow).toBe(true);
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "12-shop-mobile-390px.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "12-shop-mobile-390px.png", true);
 
   await page.getByTestId("mobile-filters-trigger").click();
   await expect(page.locator("#mobile-catalogue-filters[open]")).toBeVisible();
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "13-mobile-filters-390px.png"),
-    fullPage: false,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "13-mobile-filters-390px.png", false);
   await page.keyboard.press("Escape");
 
   // Mobile Product Detail
@@ -237,11 +201,7 @@ test("Gate C — Mobile 390px Layouts, Navigation Drawer & Mobile Filter Drawer 
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
   );
   expect(pdpOverflow).toBe(true);
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, "14-product-detail-mobile-390px.png"),
-    fullPage: true,
-    caret: "initial",
-  });
+  await maybeCaptureGateC(page, "14-product-detail-mobile-390px.png", true);
 
   expect(consoleErrors).toEqual([]);
 });

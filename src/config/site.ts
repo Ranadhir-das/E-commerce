@@ -23,9 +23,10 @@ export const SITE_CONFIG = {
   navigation: [
     { label: "Home", href: "/" },
     { label: "Shop", href: "/shop" },
-    { label: "Categories", href: "/#categories" },
-    { label: "How It Works", href: "/how-it-works" },
-    { label: "Wishlist", href: "/wishlist" },
+    { label: "About", href: "/about" },
+    { label: "Blog", href: "/blog" },
+    { label: "FAQ", href: "/faq" },
+    { label: "Contact", href: "/contact" },
   ],
   footerCategories: [
     { slug: "digestive-care", name: "Digestive Care" },
@@ -33,6 +34,23 @@ export const SITE_CONFIG = {
     { slug: "joint-mobility", name: "Joint & Mobility" },
     { slug: "personal-care", name: "Botanical Personal Care" },
     { slug: "womens-wellness", name: "Women's Wellness" },
+  ],
+  footerBusinessLinks: [
+    { label: "Dealership Enquiry", href: "/dealership" },
+    { label: "Network Marketing", href: "/network-marketing" },
+    { label: "Careers", href: "/careers" },
+    { label: "How It Works", href: "/how-it-works" },
+  ],
+  footerPolicies: [
+    { label: "Privacy Policy", href: "/privacy-policy", slug: "privacy-policy" },
+    { label: "Terms & Conditions", href: "/terms", slug: "terms" },
+    { label: "Shipping Policy", href: "/shipping-policy", slug: "shipping-policy" },
+    {
+      label: "Cancellation Policy",
+      href: "/cancellation-policy",
+      slug: "cancellation-policy",
+    },
+    { label: "Refund & Return Policy", href: "/refund-policy", slug: "refund-policy" },
   ],
 } as const;
 

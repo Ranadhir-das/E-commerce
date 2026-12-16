@@ -154,8 +154,9 @@ export function StorefrontHeader() {
 
             {/* Account Link */}
             <Link
-              href="/wishlist"
-              aria-label={user ? `Signed in as ${user.name}` : "Sign in"}
+              href={user ? "/account" : "/login"}
+              aria-label={user ? `My Account (${user.name})` : "Sign in to your account"}
+              data-testid="header-account-link"
               className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[6px] text-[#202820] hover:bg-[#F2ECE0] hover:text-[#12372A]"
             >
               {user ? (
@@ -288,6 +289,16 @@ export function StorefrontHeader() {
             </ul>
 
             <div className="mt-4 border-t border-[#E4DCC8] pt-4 space-y-1">
+              <Link
+                href={user ? "/account" : "/login"}
+                onClick={() => setDrawerOpen(false)}
+                className="flex min-h-11 w-full items-center justify-between rounded-[6px] px-3 text-sm font-medium text-[#202820] hover:bg-[#F2ECE0]"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <User className="h-4 w-4 text-[#12372A]" aria-hidden="true" />
+                  {user ? `My Account (${user.name})` : "Sign In / Register"}
+                </span>
+              </Link>
               <Link
                 href="/cart"
                 onClick={() => setDrawerOpen(false)}

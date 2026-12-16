@@ -26,7 +26,10 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "provision:dev-admin": "tsx --conditions=react-server scripts/provision-dev-admin.ts",
     "seed:dev-catalogue": "tsx scripts/seed-dev-catalogue.ts",
-    "clear:demo-catalogue": "tsx scripts/clear-demo-catalogue.ts"
+    "clear:demo-catalogue": "tsx scripts/clear-demo-catalogue.ts",
+    "seed:dev-content": "tsx scripts/seed-dev-content.ts",
+    "clear:demo-content": "tsx scripts/clear-demo-content.ts",
+    "clear:mail-sink": "tsx scripts/clear-local-mail-sink.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
@@ -38,6 +41,7 @@
     "dotenv": "18.0.10",
     "lucide-react": "1.91.0",
     "next": "16.5.1",
+    "nodemailer": "10.6.7",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -48,6 +52,7 @@
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",
+    "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

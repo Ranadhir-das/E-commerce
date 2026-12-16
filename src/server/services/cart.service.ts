@@ -220,6 +220,27 @@ export class CartService {
     return this.prisma ?? getPrismaClient();
   }
 
+  private async lockActorForWrite(
+    tx: Prisma.TransactionClient,
+    actor: CartActor,
+  ): Promise<void> {
+    if (actor.type === "user") {
+      // Serializes all cart create/mutate/merge operations for the same user
+      // so concurrent requests cannot race on cart creation or item upserts.
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM users WHERE id = ${actor.userId}::uuid FOR UPDATE
+      `;
+      return;
+    }
+
+    if (actor.rawToken) {
+      const tokenHash = hashOpaqueToken(actor.rawToken);
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM carts WHERE anonymous_token_hash = ${tokenHash} AND user_id IS NULL FOR UPDATE
+      `;
+    }
+  }
+
   private async findActorCart(
     tx: Prisma.TransactionClient | PrismaClient,
     actor: CartActor,
@@ -308,6 +329,46 @@ export class CartService {
     let anonymousExpiresAt: Date | undefined;
 
     const updatedCart = await this.db.$transaction(async (tx) => {
+      await this.lockActorForWrite(tx, actor);
+
+      // Re-read variant stock inside the serialized transaction
+      const freshVariant = await tx.productVariant.findUnique({
+        where: { id: variant.id },
+        include: {
+          product: {
+            include: {
+              category: { select: { isActive: true } },
+            },
+          },
+        },
+      });
+      if (
+        !freshVariant ||
+        !freshVariant.isActive ||
+        freshVariant.deletedAt !== null ||
+        freshVariant.product.status !== "PUBLISHED" ||
+        freshVariant.product.deletedAt !== null ||
+        !freshVariant.product.category.isActive
+      ) {
+        throw new DomainError(
+          404,
+          "VARIANT_UNAVAILABLE",
+          "The selected product variant is currently unavailable.",
+        );
+      }
+
+      const freshStock = computeAvailableStock(
+        freshVariant.stockOnHand,
+        freshVariant.stockReserved,
+      );
+      if (freshStock <= 0) {
+        throw new DomainError(
+          409,
+          "OUT_OF_STOCK",
+          "This product variant is currently out of stock.",
+        );
+      }
+
       let cart = await this.findActorCart(tx, actor);
 
       if (!cart) {
@@ -333,7 +394,7 @@ export class CartService {
         where: {
           cartId_variantId: {
             cartId: cart.id,
-            variantId: variant.id,
+            variantId: freshVariant.id,
           },
         },
       });
@@ -346,11 +407,11 @@ export class CartService {
           `You can add at most ${MAX_CART_ITEM_QUANTITY} units of this pack per cart.`,
         );
       }
-      if (nextQty > availableStock) {
+      if (nextQty > freshStock) {
         throw new DomainError(
           409,
           "INSUFFICIENT_STOCK",
-          `Only ${availableStock} unit${availableStock === 1 ? "" : "s"} available in stock.`,
+          `Only ${freshStock} unit${freshStock === 1 ? "" : "s"} available in stock.`,
         );
       }
 
@@ -363,7 +424,7 @@ export class CartService {
         await tx.cartItem.create({
           data: {
             cartId: cart.id,
-            variantId: variant.id,
+            variantId: freshVariant.id,
             quantity: nextQty,
           },
         });
@@ -407,6 +468,7 @@ export class CartService {
     }
 
     const updatedCart = await this.db.$transaction(async (tx) => {
+      await this.lockActorForWrite(tx, actor);
       const cart = await this.findActorCart(tx, actor);
       if (!cart) {
         throw new DomainError(
@@ -489,58 +551,63 @@ export class CartService {
     actor: CartActor,
     code: string | null,
   ): Promise<CartSummaryDTO> {
-    const cart = await this.findActorCart(this.db, actor);
-    if (!cart) {
-      if (code === null) {
-        return emptyCartSummary(actor.type === "user");
+    const updatedCart = await this.db.$transaction(async (tx) => {
+      await this.lockActorForWrite(tx, actor);
+      const cart = await this.findActorCart(tx, actor);
+      if (!cart) {
+        if (code === null) {
+          return null;
+        }
+        throw new DomainError(
+          400,
+          "COUPON_EMPTY_CART",
+          "Add items to your cart before applying a coupon.",
+        );
       }
-      throw new DomainError(
-        400,
-        "COUPON_EMPTY_CART",
-        "Add items to your cart before applying a coupon.",
-      );
-    }
 
-    if (code === null) {
-      const updated = await this.db.cart.update({
+      if (code === null) {
+        return tx.cart.update({
+          where: { id: cart.id },
+          data: { couponId: null },
+          include: cartInclude,
+        });
+      }
+
+      const normalizedCode = code.trim().toUpperCase();
+      const coupon = await tx.coupon.findUnique({
+        where: { code: normalizedCode },
+      });
+
+      if (!coupon) {
+        throw new DomainError(
+          404,
+          "COUPON_NOT_FOUND",
+          `Coupon code "${normalizedCode}" was not found.`,
+        );
+      }
+
+      const currentSummary = buildCartSummaryFromRecord(
+        cart,
+        actor.type === "user",
+      );
+      const evaluation = evaluateCouponForSubtotal(
+        coupon,
+        currentSummary.totals.subtotalPaise,
+      );
+
+      if (!evaluation.valid) {
+        throw new DomainError(400, evaluation.reasonCode, evaluation.message);
+      }
+
+      // Store reference on cart ONLY; never increment usedCount here (Gate F atomic redemption)
+      return tx.cart.update({
         where: { id: cart.id },
-        data: { couponId: null },
+        data: { couponId: coupon.id },
         include: cartInclude,
       });
-      return buildCartSummaryFromRecord(updated, actor.type === "user");
-    }
-
-    const normalizedCode = code.trim().toUpperCase();
-    const coupon = await this.db.coupon.findUnique({
-      where: { code: normalizedCode },
     });
 
-    if (!coupon) {
-      throw new DomainError(
-        404,
-        "COUPON_NOT_FOUND",
-        `Coupon code "${normalizedCode}" was not found.`,
-      );
-    }
-
-    const currentSummary = buildCartSummaryFromRecord(cart, actor.type === "user");
-    const evaluation = evaluateCouponForSubtotal(
-      coupon,
-      currentSummary.totals.subtotalPaise,
-    );
-
-    if (!evaluation.valid) {
-      throw new DomainError(400, evaluation.reasonCode, evaluation.message);
-    }
-
-    // Store reference on cart ONLY; never increment usedCount here (Gate F atomic redemption)
-    const updated = await this.db.cart.update({
-      where: { id: cart.id },
-      data: { couponId: coupon.id },
-      include: cartInclude,
-    });
-
-    return buildCartSummaryFromRecord(updated, actor.type === "user");
+    return buildCartSummaryFromRecord(updatedCart, actor.type === "user");
   }
 
   /**
@@ -573,8 +640,15 @@ export class CartService {
     const anonHash = hashOpaqueToken(rawAnonymousToken);
 
     const result = await this.db.$transaction(async (tx) => {
-      // Lock the anonymous cart row first (FOR UPDATE) so concurrent merge calls
-      // serialize cleanly and the second caller observes the already-deleted cart.
+      // Deterministic lock order:
+      // 1) Lock the destination user row (FOR UPDATE) to prevent duplicate user-cart creation
+      //    or racing user cart mutations during simultaneous login/merge requests.
+      // 2) Lock the anonymous cart row (FOR UPDATE) so concurrent merges serialize cleanly
+      //    and the second caller observes the already-deleted anonymous cart.
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE
+      `;
+
       const lockedAnonRows = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM carts WHERE anonymous_token_hash = ${anonHash} AND user_id IS NULL FOR UPDATE
       `;

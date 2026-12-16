@@ -1,9 +1,10 @@
-// SASA Ayurveda — Gate B & Gate C Database Schema
+// SASA Ayurveda — Gate B, Gate C & Gate D Database Schema
 // Full 30-table logical model is maintained in docs/project/DATABASE_SCHEMA.md.
 // Gate B: users, sessions, password_reset_tokens, audit_logs, store_settings
 // Gate C: categories, products, product_images, product_variants, coupons, carts, cart_items, wishlists
-// Subsequent domain tables (addresses, orders, payments, CMS, enquiries) will be added
-// via controlled additive migrations in Gates D–F.
+// Gate D: addresses, cms_pages, blog_posts, faqs, testimonials, banners, enquiries
+// Subsequent domain tables (orders, payments, stock_reservations, reviews) will be added
+// via controlled additive migrations in Gates E–F.
 
 generator client {
   provider = "prisma-client"
@@ -40,6 +41,33 @@ enum CouponDiscountType {
   FIXED
 }
 
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BannerPlacement {
+  ANNOUNCEMENT_BAR
+  HERO
+  PROMO_STRIP
+  OFFER_CARD
+}
+
+enum EnquiryType {
+  GENERAL
+  DEALERSHIP
+  NETWORK_MARKETING
+  CAREER
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   name            String     @db.VarChar(120)
@@ -58,6 +86,8 @@ model User {
   auditLogs           AuditLog[]           @relation("AuditActor")
   cart                Cart?
   wishlists           Wishlist[]
+  addresses           Address[]
+  updatedCmsPages     CmsPage[]            @relation("CmsPageUpdater")
 
   @@index([mobile])
   @@index([role, status])
@@ -204,6 +234,7 @@ model Product {
   images    ProductImage[]
   variants  ProductVariant[]
   wishlists Wishlist[]
+  faqs      Faq[]
 
   @@index([categoryId, status])
   @@index([status, isFeatured])
@@ -327,4 +358,166 @@ model Wishlist {
   @@unique([userId, productId])
   @@index([userId, createdAt(sort: Desc)])
   @@map("wishlists")
+}
+
+// ============================================================================
+// GATE D — CUSTOMER ADDRESSES, CMS CONTENT, BLOG, FAQS, BANNERS & ENQUIRIES
+// ============================================================================
+
+model Address {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  label         String?  @db.VarChar(40)
+  recipientName String   @map("recipient_name") @db.VarChar(120)
+  phone         String   @db.VarChar(20)
+  line1         String   @db.VarChar(255)
+  line2         String?  @db.VarChar(255)
+  landmark      String?  @db.VarChar(150)
+  city          String   @db.VarChar(100)
+  state         String   @db.VarChar(100)
+  postalCode    String   @map("postal_code") @db.VarChar(12)
+  country       String   @default("IN") @db.VarChar(2)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isDefault])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("addresses")
+}
+
+model CmsPage {
+  id              String        @id @default(uuid()) @db.Uuid
+  slug            String        @unique @db.VarChar(120)
+  title           String        @db.VarChar(200)
+  titleHi         String?       @map("title_hi") @db.VarChar(220)
+  subtitle        String?       @db.VarChar(320)
+  subtitleHi      String?       @map("subtitle_hi") @db.VarChar(340)
+  bodyMarkdown    String        @map("body_markdown") @db.Text
+  bodyMarkdownHi  String?       @map("body_markdown_hi") @db.Text
+  isPolicy        Boolean       @default(false) @map("is_policy")
+  isSyntheticDemo Boolean       @default(false) @map("is_synthetic_demo")
+  status          ContentStatus @default(DRAFT)
+  publishedAt     DateTime?     @map("published_at") @db.Timestamptz(6)
+  metaTitle       String?       @map("meta_title") @db.VarChar(160)
+  metaDescription String?       @map("meta_description") @db.VarChar(320)
+  updatedById     String?       @map("updated_by_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("CmsPageUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status, isPolicy])
+  @@index([slug, status])
+  @@map("cms_pages")
+}
+
+model BlogPost {
+  id              String        @id @default(uuid()) @db.Uuid
+  title           String        @db.VarChar(220)
+  titleHi         String?       @map("title_hi") @db.VarChar(240)
+  slug            String        @unique @db.VarChar(220)
+  excerpt         String?       @db.Text
+  excerptHi       String?       @map("excerpt_hi") @db.Text
+  bodyMarkdown    String        @map("body_markdown") @db.Text
+  bodyMarkdownHi  String?       @map("body_markdown_hi") @db.Text
+  coverImageUrl   String?       @map("cover_image_url") @db.Text
+  authorName      String?       @map("author_name") @db.VarChar(120)
+  categoryLabel   String?       @map("category_label") @db.VarChar(80)
+  isSyntheticDemo Boolean       @default(false) @map("is_synthetic_demo")
+  status          ContentStatus @default(DRAFT)
+  publishedAt     DateTime?     @map("published_at") @db.Timestamptz(6)
+  metaTitle       String?       @map("meta_title") @db.VarChar(160)
+  metaDescription String?       @map("meta_description") @db.VarChar(320)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("blog_posts")
+}
+
+model Faq {
+  id              String        @id @default(uuid()) @db.Uuid
+  category        String        @default("General") @db.VarChar(80)
+  productId       String?       @map("product_id") @db.Uuid
+  question        String        @db.Text
+  questionHi      String?       @map("question_hi") @db.Text
+  answer          String        @db.Text
+  answerHi        String?       @map("answer_hi") @db.Text
+  status          ContentStatus @default(DRAFT)
+  isSyntheticDemo Boolean       @default(false) @map("is_synthetic_demo")
+  sortOrder       Int           @default(0) @map("sort_order")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([status, category, sortOrder])
+  @@index([productId, status])
+  @@map("faqs")
+}
+
+model Testimonial {
+  id                       String        @id @default(uuid()) @db.Uuid
+  customerName             String        @map("customer_name") @db.VarChar(120)
+  city                     String?       @db.VarChar(100)
+  rating                   Int           @default(5)
+  quote                    String        @db.Text
+  quoteHi                  String?       @map("quote_hi") @db.Text
+  consentRecorded          Boolean       @default(false) @map("consent_recorded")
+  isVerifiedClientApproved Boolean       @default(false) @map("is_verified_client_approved")
+  status                   ContentStatus @default(DRAFT)
+  sortOrder                Int           @default(0) @map("sort_order")
+  createdAt                DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, isVerifiedClientApproved, sortOrder])
+  @@map("testimonials")
+}
+
+model Banner {
+  id              String          @id @default(uuid()) @db.Uuid
+  placement       BannerPlacement
+  title           String          @db.VarChar(200)
+  titleHi         String?         @map("title_hi") @db.VarChar(220)
+  subtitle        String?         @db.VarChar(320)
+  subtitleHi      String?         @map("subtitle_hi") @db.VarChar(340)
+  ctaLabel        String?         @map("cta_label") @db.VarChar(80)
+  ctaUrl          String?         @map("cta_url") @db.VarChar(255)
+  imageUrl        String?         @map("image_url") @db.Text
+  mobileImageUrl  String?         @map("mobile_image_url") @db.Text
+  status          ContentStatus   @default(DRAFT)
+  isSyntheticDemo Boolean         @default(false) @map("is_synthetic_demo")
+  sortOrder       Int             @default(0) @map("sort_order")
+  startsAt        DateTime?       @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime?       @map("ends_at") @db.Timestamptz(6)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([placement, status, sortOrder])
+  @@map("banners")
+}
+
+model Enquiry {
+  id                  String        @id @default(uuid()) @db.Uuid
+  enquiryType         EnquiryType   @map("enquiry_type")
+  fullName            String        @map("full_name") @db.VarChar(120)
+  email               String        @db.VarChar(255)
+  phone               String        @db.VarChar(20)
+  city                String?       @db.VarChar(100)
+  state               String?       @db.VarChar(100)
+  companyOrExperience String?       @map("company_or_experience") @db.VarChar(200)
+  subject             String?       @db.VarChar(200)
+  message             String        @db.Text
+  consentAccepted     Boolean       @default(true) @map("consent_accepted")
+  status              EnquiryStatus @default(NEW)
+  adminNotes          String?       @map("admin_notes") @db.Text
+  ipHash              String?       @map("ip_hash") @db.Char(64)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([enquiryType, status, createdAt(sort: Desc)])
+  @@map("enquiries")
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { HomepageView } from "@/components/storefront/homepage-view";
 import { defaultCatalogueService } from "@/server/services/catalogue.service";
+import { defaultCmsService } from "@/server/services/cms.service";
+import { isDatabaseConfigured } from "@/server/db/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,19 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const data = await defaultCatalogueService.getHomepageCatalogueData();
-  return <HomepageView {...data} />;
+  const [catalogueData, cmsData] = await Promise.all([
+    defaultCatalogueService.getHomepageCatalogueData(),
+    isDatabaseConfigured()
+      ? defaultCmsService.getHomepageCmsData()
+      : Promise.resolve({
+          heroBanner: null,
+          promoBanner: null,
+          brandStoryPage: null,
+          faqs: [],
+          blogPosts: [],
+          testimonials: [],
+        }),
+  ]);
+
+  return <HomepageView {...catalogueData} cms={cmsData} />;
 }

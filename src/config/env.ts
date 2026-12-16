@@ -18,19 +18,31 @@ export const serverEnvSchema = z.object({
     .regex(/^[a-zA-Z0-9_-]{3,64}$/, "Invalid session cookie name")
     .default("sasa_session"),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(14),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
   ALLOW_INSECURE_LOCAL_HTTP_COOKIE: booleanStringSchema.default(false),
+  TRUST_PROXY_HEADERS: booleanStringSchema.default(false),
   INTERNAL_JOB_SECRET: z.string().min(32).optional(),
   MEDIA_STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   MEDIA_LOCAL_DIR: z.string().min(1).default("./uploads"),
   RAZORPAY_MODE: z.enum(["test", "live"]).default("test"),
-  SMTP_DRIVER: z.enum(["sink", "smtp"]).default("sink"),
+  SMTP_DRIVER: z.enum(["sink", "smtp"]).optional(),
+  SMTP_HOST: z.string().optional().default(""),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: booleanStringSchema.default(false),
+  SMTP_USER: z.string().optional().default(""),
+  SMTP_PASS: z.string().optional().default(""),
+  SMTP_FROM_NAME: z.string().optional().default("SASA Ayurveda"),
+  SMTP_FROM_EMAIL: z.string().optional().default(""),
+  EMAIL_SINK_DIR: z.string().min(1).default("./.local/mail-sink"),
   NEXT_PUBLIC_ANALYTICS_ENABLED: booleanStringSchema.default(false),
   NEXT_PUBLIC_GA4_ID: z.string().optional().default(""),
   NEXT_PUBLIC_GOOGLE_ADS_ID: z.string().optional().default(""),
   NEXT_PUBLIC_META_PIXEL_ID: z.string().optional().default(""),
 });
 
-export type ServerEnv = z.infer<typeof serverEnvSchema>;
+export type ServerEnv = Omit<z.infer<typeof serverEnvSchema>, "SMTP_DRIVER"> & {
+  SMTP_DRIVER: "sink" | "smtp";
+};
 
 export class EnvConfigError extends Error {
   public readonly issues: string[];
@@ -53,10 +65,16 @@ export function parseServerEnv(
     throw new EnvConfigError("Invalid server environment configuration.", issues);
   }
 
-  const parsed = result.data;
+  const rawParsed = result.data;
+  const resolvedSmtpDriver: "sink" | "smtp" =
+    rawParsed.SMTP_DRIVER ?? (rawParsed.NODE_ENV === "production" ? "smtp" : "sink");
+  const parsed: ServerEnv = {
+    ...rawParsed,
+    SMTP_DRIVER: resolvedSmtpDriver,
+  };
 
   // Enforce production cookie & transport security invariants:
-  // Never allow insecure local HTTP cookie overrides or non-HTTPS APP_URL in production.
+  // Never allow insecure local HTTP cookie overrides, local mail sink, or non-HTTPS APP_URL in production.
   if (parsed.NODE_ENV === "production") {
     if (parsed.ALLOW_INSECURE_LOCAL_HTTP_COOKIE) {
       throw new EnvConfigError(
@@ -68,6 +86,12 @@ export function parseServerEnv(
       throw new EnvConfigError(
         "Production APP_URL must use HTTPS.",
         ["APP_URL: must begin with https:// in production"],
+      );
+    }
+    if (rawParsed.SMTP_DRIVER === "sink") {
+      throw new EnvConfigError(
+        "SMTP_DRIVER='sink' is forbidden in production; configure SMTP_DRIVER='smtp'.",
+        ["SMTP_DRIVER: local file sink cannot be used in production"],
       );
     }
   } else if (parsed.ALLOW_INSECURE_LOCAL_HTTP_COOKIE) {

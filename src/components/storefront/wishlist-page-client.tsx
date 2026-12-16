@@ -108,9 +108,21 @@ export function WishlistPageClient() {
           </Button>
         </form>
 
-        <div className="mt-5 border-t border-[#EFE8D8] pt-4 text-center">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE8D8] pt-4 text-xs text-[#4F584F]">
+          <Link
+            href="/register?next=/wishlist"
+            className="font-semibold text-[#12372A] underline decoration-[#C6A15B] underline-offset-4"
+          >
+            Create an account
+          </Link>
+          <Link
+            href="/forgot-password"
+            className="font-medium text-[#12372A] underline-offset-4 hover:underline"
+          >
+            Forgot password?
+          </Link>
           <ButtonLink href="/shop" variant="ghost" size="sm">
-            Continue browsing formulations
+            Continue browsing
           </ButtonLink>
         </div>
       </div>

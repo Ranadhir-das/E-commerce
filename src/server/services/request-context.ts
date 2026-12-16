@@ -8,6 +8,7 @@ import {
   extractAnonymousCartToken,
 } from "@/server/auth/cart-cookie";
 import { SlidingWindowRateLimiter } from "@/server/auth/rate-limiter";
+import { resolveClientIp } from "@/server/services/client-ip";
 import type { CartActor } from "@/server/services/cart.service";
 import { DomainError } from "@/server/services/domain-errors";
 
@@ -85,8 +86,7 @@ export function clearAnonymousCartCookie(response: NextResponse): void {
 }
 
 export function enforceCouponRateLimit(request: Request, actorKey: string): void {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "local";
+  const ip = resolveClientIp(request);
   const key = `coupon:${ip}:${actorKey}`;
   const result = couponRateLimiter.consume(key);
   if (!result.allowed) {
