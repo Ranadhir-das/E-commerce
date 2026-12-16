@@ -11,7 +11,17 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
-  category: "password_reset" | "welcome" | "enquiry_confirmation";
+  category:
+    | "password_reset"
+    | "welcome"
+    | "enquiry_confirmation"
+    | "order_confirmation"
+    | "payment_confirmed"
+    | "payment_failed"
+    | "order_shipped"
+    | "order_delivered"
+    | "order_cancelled"
+    | "refund_updated";
   /**
    * Optional structured metadata for local tests (NEVER logged to console).
    * Sensitive links remain inside the captured sink file or in-memory test array only.
@@ -357,6 +367,31 @@ export class EmailService {
       text,
       html,
       category: "enquiry_confirmation",
+    });
+  }
+
+  async sendTransactionalOrderEmail(input: {
+    to: string;
+    subject: string;
+    heading: string;
+    textLines: string[];
+    bodyHtml: string;
+    category:
+      | "order_confirmation"
+      | "payment_confirmed"
+      | "payment_failed"
+      | "order_shipped"
+      | "order_delivered"
+      | "order_cancelled"
+      | "refund_updated";
+  }): Promise<EmailDeliveryResult> {
+    const html = renderBrandedEmailShell(input.heading, input.bodyHtml);
+    return this.getTransport().send({
+      to: input.to,
+      subject: input.subject,
+      text: input.textLines.join("\n"),
+      html,
+      category: input.category,
     });
   }
 }

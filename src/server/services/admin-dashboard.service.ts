@@ -56,6 +56,32 @@ export interface AdminDashboardDTO {
     activeBanners: number;
     verifiedTestimonials: number;
   };
+  commerce: {
+    totalOrders: number;
+    pendingPaymentOrders: number;
+    confirmedOrdersToPack: number;
+    shippedOrders: number;
+    deliveredOrders: number;
+    cancelledOrders: number;
+    needsReviewOrders: number;
+    openOrderRequests: number;
+    pendingReviews: number;
+    capturedOnlinePaise: number;
+    collectedCodPaise: number;
+    pendingCodPaise: number;
+    completedRefundsPaise: number;
+    netCollectedRevenuePaise: number;
+    recentOrders: Array<{
+      id: string;
+      orderNumber: string;
+      customerName: string;
+      paymentMethod: string;
+      paymentStatus: string;
+      fulfilmentStatus: string;
+      totalPaise: number;
+      placedAt: string;
+    }>;
+  };
   recentActivity: AuditLogDTO[];
 }
 
@@ -149,8 +175,18 @@ export class AdminDashboardService {
 
     const defaultThreshold = settings?.defaultLowStockThreshold ?? 5;
 
-    // Efficient aggregate SQL for variant stock counts + top low-stock alerts
-    const [stockCountsRows, alertRows] = await Promise.all([
+    // Efficient aggregate SQL for variant stock counts + top low-stock alerts + Gate F commerce KPIs
+    const [
+      stockCountsRows,
+      alertRows,
+      orderFulfilmentGroups,
+      orderPaymentGroups,
+      needsReviewOrders,
+      openOrderRequests,
+      pendingReviews,
+      completedRefundAgg,
+      recentOrderRows,
+    ] = await Promise.all([
       this.db.$queryRaw<
         Array<{
           active_variants: bigint;
@@ -205,6 +241,33 @@ export class AdminDashboardService {
         ORDER BY (pv.stock_on_hand - pv.stock_reserved) ASC, pv.sku ASC
         LIMIT 8
       `,
+      this.db.order.groupBy({
+        by: ["fulfilmentStatus"],
+        _count: { _all: true },
+      }),
+      this.db.order.groupBy({
+        by: ["paymentMethod", "paymentStatus", "fulfilmentStatus"],
+        _count: { _all: true },
+        _sum: { totalPaise: true },
+      }),
+      this.db.order.count({
+        where: { reconciliationStatus: { not: "NORMAL" } },
+      }),
+      this.db.orderRequest.count({
+        where: { status: { in: ["PENDING", "UNDER_REVIEW"] } },
+      }),
+      this.db.review.count({
+        where: { status: "PENDING" },
+      }),
+      this.db.refund.aggregate({
+        where: { status: "COMPLETED" },
+        _sum: { amountPaise: true },
+      }),
+      this.db.order.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        include: { user: { select: { name: true } } },
+      }),
     ]);
 
     const productMap = new Map(
@@ -231,6 +294,66 @@ export class AdminDashboardService {
     );
 
     const stockCounts = stockCountsRows[0];
+
+    const orderStatusMap = new Map(
+      orderFulfilmentGroups.map((g) => [g.fulfilmentStatus, g._count._all]),
+    );
+    const totalOrders = Array.from(orderStatusMap.values()).reduce(
+      (sum, c) => sum + c,
+      0,
+    );
+    const confirmedOrdersToPack =
+      (orderStatusMap.get("CONFIRMED") ?? 0) + (orderStatusMap.get("PACKED") ?? 0);
+    const shippedOrders =
+      (orderStatusMap.get("SHIPPED") ?? 0) +
+      (orderStatusMap.get("OUT_FOR_DELIVERY") ?? 0);
+    const deliveredOrders = orderStatusMap.get("DELIVERED") ?? 0;
+    const cancelledOrders = orderStatusMap.get("CANCELLED") ?? 0;
+
+    let pendingPaymentOrders = 0;
+    let capturedOnlinePaise = 0;
+    let collectedCodPaise = 0;
+    let pendingCodPaise = 0;
+
+    for (const row of orderPaymentGroups) {
+      const count = row._count._all;
+      const sum = row._sum.totalPaise ?? 0;
+      if (
+        row.paymentMethod === "RAZORPAY" &&
+        (row.paymentStatus === "PENDING" || row.paymentStatus === "FAILED") &&
+        row.fulfilmentStatus === "PLACED"
+      ) {
+        pendingPaymentOrders += count;
+      }
+      if (
+        row.paymentMethod === "RAZORPAY" &&
+        (row.paymentStatus === "CAPTURED" ||
+          row.paymentStatus === "PARTIALLY_REFUNDED" ||
+          row.paymentStatus === "REFUNDED")
+      ) {
+        capturedOnlinePaise += sum;
+      }
+      if (
+        row.paymentMethod === "COD" &&
+        (row.paymentStatus === "CAPTURED" ||
+          row.paymentStatus === "PARTIALLY_REFUNDED" ||
+          row.paymentStatus === "REFUNDED")
+      ) {
+        collectedCodPaise += sum;
+      }
+      if (
+        row.paymentMethod === "COD" &&
+        row.paymentStatus === "AWAITING_COD" &&
+        row.fulfilmentStatus !== "CANCELLED" &&
+        row.fulfilmentStatus !== "RETURNED"
+      ) {
+        pendingCodPaise += sum;
+      }
+    }
+
+    const completedRefundsPaise = completedRefundAgg._sum.amountPaise ?? 0;
+    const netCollectedRevenuePaise =
+      capturedOnlinePaise + collectedCodPaise - completedRefundsPaise;
 
     return {
       products: {
@@ -282,6 +405,32 @@ export class AdminDashboardService {
         publishedFaqs,
         activeBanners,
         verifiedTestimonials,
+      },
+      commerce: {
+        totalOrders,
+        pendingPaymentOrders,
+        confirmedOrdersToPack,
+        shippedOrders,
+        deliveredOrders,
+        cancelledOrders,
+        needsReviewOrders,
+        openOrderRequests,
+        pendingReviews,
+        capturedOnlinePaise,
+        collectedCodPaise,
+        pendingCodPaise,
+        completedRefundsPaise,
+        netCollectedRevenuePaise,
+        recentOrders: recentOrderRows.map((o) => ({
+          id: o.id,
+          orderNumber: o.orderNumber,
+          customerName: o.user.name,
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          fulfilmentStatus: o.fulfilmentStatus,
+          totalPaise: o.totalPaise,
+          placedAt: o.placedAt.toISOString(),
+        })),
       },
       recentActivity: recentAudit.items,
     };

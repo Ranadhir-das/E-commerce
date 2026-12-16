@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useStorefront } from "@/components/storefront/storefront-provider";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { formatInrFromPaise } from "@/lib/money";
 
 export function CartDrawer() {
@@ -223,20 +223,21 @@ export function CartDrawer() {
               Delivery &amp; applicable taxes are calculated at checkout.
             </p>
             <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <Button
+              <ButtonLink
+                href="/cart"
                 variant="secondary"
                 size="md"
                 onClick={() => setCartDrawerOpen(false)}
               >
-                Continue
-              </Button>
+                View Bag
+              </ButtonLink>
               <ButtonLink
-                href="/cart"
+                href="/checkout"
                 variant="primary"
                 size="md"
                 onClick={() => setCartDrawerOpen(false)}
               >
-                View Full Bag
+                Checkout
               </ButtonLink>
             </div>
           </div>

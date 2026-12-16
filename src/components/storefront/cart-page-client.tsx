@@ -346,15 +346,21 @@ export function CartPageClient() {
           </p>
 
           <div className="space-y-2.5 pt-1">
-            <Button
-              variant="primary"
-              size="lg"
-              disabled
-              className="w-full"
-              title="Online checkout and payment gateway activation follow in the checkout milestone."
-            >
-              Checkout Opening Soon
-            </Button>
+            {cart.hasUnavailableItems ? (
+              <Button variant="primary" size="lg" disabled className="w-full">
+                Resolve Unavailable Items to Checkout
+              </Button>
+            ) : (
+              <ButtonLink
+                href="/checkout"
+                variant="primary"
+                size="lg"
+                data-testid="cart-proceed-checkout-btn"
+                className="w-full"
+              >
+                Proceed to Checkout
+              </ButtonLink>
+            )}
             <ButtonLink href="/shop" variant="gold" size="md" className="w-full">
               Continue Shopping
             </ButtonLink>

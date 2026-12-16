@@ -7,6 +7,7 @@ import { useStorefront } from "@/components/storefront/storefront-provider";
 
 const ACCOUNT_LINKS = [
   { href: "/account", label: "Profile & Security", icon: User },
+  { href: "/account/orders", label: "My Orders", icon: Package },
   { href: "/account/addresses", label: "Saved Addresses", icon: MapPin },
   { href: "/wishlist", label: "Saved Wishlist", icon: Heart },
   { href: "/cart", label: "Shopping Bag", icon: ShoppingBag },
@@ -31,7 +32,10 @@ export function AccountNavSidebar() {
       <ul className="space-y-1">
         {ACCOUNT_LINKS.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.href;
+          const active =
+            item.href === "/account/orders"
+              ? pathname.startsWith("/account/orders")
+              : pathname === item.href;
           return (
             <li key={item.href}>
               <Link
@@ -49,20 +53,6 @@ export function AccountNavSidebar() {
             </li>
           );
         })}
-
-        {/* Transparent non-fabricated Orders notice */}
-        <li className="pt-1">
-          <div className="flex items-start gap-3 rounded-[6px] border border-dashed border-[#D8CEB6] bg-[#FAF7EF] px-3.5 py-2.5 text-xs text-[#4F584F]">
-            <Package className="mt-0.5 h-4 w-4 shrink-0 text-[#8A6A28]" aria-hidden="true" />
-            <div>
-              <p className="font-semibold text-[#202820]">Orders &amp; Tracking</p>
-              <p className="mt-0.5 leading-snug">
-                Your order history, invoices, and shipment tracking will appear here once online
-                checkout launches.
-              </p>
-            </div>
-          </div>
-        </li>
       </ul>
 
       <div className="mt-4 border-t border-[#EFE8D8] pt-3">

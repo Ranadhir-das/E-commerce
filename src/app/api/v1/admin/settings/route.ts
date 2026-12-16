@@ -5,7 +5,7 @@ import {
 import { apiOk, handleApiError } from "@/server/services/http";
 import { parseJsonBody } from "@/server/services/request-context";
 import { defaultStoreSettingsService } from "@/server/services/store-settings.service";
-import { adminStoreSettingsSchema } from "@/server/validation/admin";
+import { adminCommerceSettingsSchema } from "@/server/validation/commerce";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export async function PATCH(request: Request) {
   try {
     const admin = await requireAdminMutation(request);
     const body = await parseJsonBody(request);
-    const input = adminStoreSettingsSchema.parse(body);
+    const input = adminCommerceSettingsSchema.parse(body);
     const settings = await defaultStoreSettingsService.updateStoreSettings(
       admin,
       input,

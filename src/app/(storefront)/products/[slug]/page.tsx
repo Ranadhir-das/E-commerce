@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/ui/container";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
+import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
 import { defaultCatalogueService } from "@/server/services/catalogue.service";
+import { defaultReviewService } from "@/server/services/review.service";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,9 @@ export default async function ProductDetailPage({
   if (!product) {
     notFound();
   }
+  const reviewSummary = await defaultReviewService.getPublicProductReviews(
+    product.id,
+  );
 
   const breadcrumbs = [
     { label: "Home", href: "/" },
@@ -60,6 +65,7 @@ export default async function ProductDetailPage({
       <PageContainer>
         <Breadcrumbs items={breadcrumbs} className="mb-6" />
         <ProductDetailView product={product} />
+        <ProductReviewsSection summary={reviewSummary} />
       </PageContainer>
     </div>
   );

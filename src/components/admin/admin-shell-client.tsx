@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Boxes,
   ChevronRight,
   ExternalLink,
@@ -22,7 +23,9 @@ import {
   PanelLeftOpen,
   Settings,
   ShieldCheck,
+  ShoppingCart,
   Sparkles,
+  Star,
   Tag,
   Users,
   X,
@@ -47,7 +50,11 @@ interface NavGroup {
 const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
     heading: "Overview",
-    items: [{ label: "Dashboard", href: "/admin", icon: LayoutDashboard, exact: true }],
+    items: [
+      { label: "Dashboard", href: "/admin", icon: LayoutDashboard, exact: true },
+      { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
+      { label: "Sales Reports", href: "/admin/reports", icon: BarChart3 },
+    ],
   },
   {
     heading: "Catalogue",
@@ -66,7 +73,10 @@ const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     heading: "Customers",
-    items: [{ label: "Customer Directory", href: "/admin/customers", icon: Users }],
+    items: [
+      { label: "Customer Directory", href: "/admin/customers", icon: Users },
+      { label: "Product Reviews", href: "/admin/reviews", icon: Star },
+    ],
   },
   {
     heading: "Website Content",
@@ -94,6 +104,9 @@ const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
 
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Dashboard",
+  orders: "Orders",
+  reports: "Sales Reports",
+  reviews: "Product Reviews",
   products: "Products",
   new: "Add Product",
   edit: "Edit Product",

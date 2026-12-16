@@ -1,6 +1,6 @@
 # SASA Ayurveda E-Commerce Platform
 
-Full-stack Ayurvedic e-commerce storefront, customer account portal, CMS, and RBAC administration console built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7, and PostgreSQL.
+Full-stack Ayurvedic e-commerce storefront, customer account portal, checkout & order fulfilment engine, invoicing, verified reviews, CMS, and RBAC administration console built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7, and PostgreSQL.
 
 ## Local Development Workflow
 
@@ -26,10 +26,13 @@ Copy-Item .env.example .env
 # 5. Provision a local development administrator securely (disabled in production)
 .\scripts\run-with-node24.ps1 npm run provision:dev-admin
 
-# 6. Start local development server (http://127.0.0.1:3000)
+# 6. Run standalone idempotent unpaid stock reservation expiry worker
+.\scripts\run-with-node24.ps1 npx tsx scripts/expire-reservations.ts
+
+# 7. Start local development server (http://127.0.0.1:3000)
 .\scripts\dev-start.ps1
 
-# 7. Run quality and test suites
+# 8. Run quality and test suites
 .\scripts\run-with-node24.ps1 npm run typecheck
 .\scripts\run-with-node24.ps1 npm run lint
 .\scripts\run-with-node24.ps1 npm run test:unit
@@ -43,3 +46,4 @@ Copy-Item .env.example .env
 - Never commit `.env`, `.local/`, `.runtime/`, `uploads/`, database dumps, or credentials.
 - Automated integration tests strictly assert `TEST_DATABASE_URL` targets local `sasa_ayurveda_test` before destructive cleanup.
 - Production HTTPS and `Secure` session cookie invariants remain enforced when `NODE_ENV=production`.
+- Live Razorpay (`rzp_live_*`) keys are rejected in non-production environments; the local sandbox mock payment provider is strictly disabled in `NODE_ENV=production`.

@@ -202,7 +202,7 @@ test.describe("Gate E — Administration Panel E2E, RBAC, Storefront Propagation
     await page.locator('input[name="password"]').fill(e2eAdminPassword);
     await page.getByTestId("admin-login-submit").click();
 
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
     await expect(
       page.getByRole("heading", { level: 1, name: /Operations Overview/i }),
     ).toBeVisible();

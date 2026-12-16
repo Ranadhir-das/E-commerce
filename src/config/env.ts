@@ -25,6 +25,9 @@ export const serverEnvSchema = z.object({
   MEDIA_STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   MEDIA_LOCAL_DIR: z.string().min(1).default("./uploads"),
   RAZORPAY_MODE: z.enum(["test", "live"]).default("test"),
+  RAZORPAY_KEY_ID: z.string().optional().default(""),
+  RAZORPAY_KEY_SECRET: z.string().optional().default(""),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(""),
   SMTP_DRIVER: z.enum(["sink", "smtp"]).optional(),
   SMTP_HOST: z.string().optional().default(""),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
@@ -106,6 +109,14 @@ export function parseServerEnv(
         ["APP_URL: non-localhost host cannot use insecure local HTTP cookies"],
       );
     }
+  }
+
+  // Never activate live Razorpay payments outside production
+  if (parsed.NODE_ENV !== "production" && parsed.RAZORPAY_MODE === "live") {
+    throw new EnvConfigError(
+      "RAZORPAY_MODE='live' is strictly forbidden outside NODE_ENV=production.",
+      ["RAZORPAY_MODE: must remain 'test' in development and test environments"],
+    );
   }
 
   // Never activate production analytics in test or development unless explicitly intended
